@@ -20,6 +20,7 @@ interface BottomNavProps {
   contextualLinks?: React.ReactNode;
   extraLinks?: React.ReactNode;
   rightAction?: React.ReactNode;
+  bottomClassName?: string;
 }
 
 export function BottomNav({
@@ -27,6 +28,7 @@ export function BottomNav({
   contextualLinks,
   extraLinks,
   rightAction,
+  bottomClassName = "bottom-5",
 }: BottomNavProps) {
   const pathname = usePathname();
   const [pickerMode, setPickerMode] = useState<IdeaPickerMode | null>(null);
@@ -42,7 +44,7 @@ export function BottomNav({
       </div>
 
       <div
-        className={`pointer-events-none fixed inset-x-0 bottom-5 z-40 mx-auto flex max-w-6xl items-end px-6 ${
+        className={`pointer-events-none fixed inset-x-0 ${bottomClassName} z-40 mx-auto flex max-w-6xl items-end px-6 ${
           rightAction ? "justify-between" : "justify-center"
         }`}
       >

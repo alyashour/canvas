@@ -306,6 +306,7 @@ export function LandingClient({
 
       <BottomNav
         user={user}
+        bottomClassName="bottom-14"
         contextualLinks={
           <>
             <Link
