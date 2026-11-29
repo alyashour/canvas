@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronDown, LogOut, User } from "lucide-react";
 import type { NavUser } from "./BottomNav";
 
@@ -10,7 +11,9 @@ interface ProfileMenuProps {
 }
 
 export function ProfileMenu({ user }: ProfileMenuProps) {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,14 +76,26 @@ export function ProfileMenu({ user }: ProfileMenuProps) {
             <User className="h-3.5 w-3.5 text-[var(--slate)]" />
             <span>Profile</span>
           </Link>
-          <a
-            href="/cdn-cgi/access/logout"
+          <button
+            type="button"
             role="menuitem"
-            className="mt-1 flex items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[13px] text-[var(--rust)] transition-colors hover:bg-[var(--rust-bg)]"
+            disabled={signingOut}
+            onClick={async () => {
+              setSigningOut(true);
+              try {
+                await fetch("/api/auth/logout", { method: "POST" });
+                setMenuOpen(false);
+                router.push("/login");
+                router.refresh();
+              } finally {
+                setSigningOut(false);
+              }
+            }}
+            className="mt-1 flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[13px] text-[var(--rust)] transition-colors hover:bg-[var(--rust-bg)] disabled:opacity-50"
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span>Sign out</span>
-          </a>
+            <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+          </button>
         </div>
       )}
     </div>

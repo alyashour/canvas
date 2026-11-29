@@ -2,7 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getSqlite } from "@/db/client";
 import { seedDatabase } from "@/db/seed";
-import { requireActiveUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { loadIdeaWorkspace } from "@/lib/domain/idea-loader";
 import { ExploreClient } from "@/components/ExploreClient";
 
@@ -16,8 +16,8 @@ export default async function ExplorePage({
   searchParams: Promise<{ node?: string }>;
 }) {
   seedDatabase();
-  const user = await requireActiveUser();
   const { id } = await params;
+  const user = await requirePageUser(`/ideas/${id}/explore`);
   const { node } = await searchParams;
   const sqlite = getSqlite();
 

@@ -1,32 +1,33 @@
 # Deployment Guide
 
-This guide explains how to deploy **Startup Research Canvas** on a server using the pre-built Docker container image packaged with this repository.
+This guide explains how to deploy **Startup Research Canvas** on a server using the pre-built Docker container image packaged with this repository behind **Caddy** with **Google** and **GitHub OAuth**.
 
 ## Architecture Overview
 
-Canvas runs as a Next.js standalone server backed by a SQLite database (`better-sqlite3` in WAL mode). In production, it is designed to sit behind **Cloudflare Tunnel** (`cloudflared`) and **Cloudflare Access**:
+Canvas runs as a Next.js standalone server backed by a SQLite database (`better-sqlite3` in WAL mode):
 
-- **`canvas`** — Serves the web app and API on port `3000` inside an internal Docker bridge network (`canvas_internal`) and stores all data in `/data/canvas.db`.
-- **`cloudflared`** — Establishes an outbound-only tunnel to Cloudflare, routing traffic to `http://canvas:3000` without exposing port `3000` to the public internet.
-- **Authentication** — In production (`NODE_ENV=production`), Canvas requires a valid `cf-access-jwt-assertion` header from Cloudflare Access (`CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD`) and checks that the user's email exists in the `users` table with `is_active = 1`.
+- **`canvas`** — Serves the web app and API on `127.0.0.1:3000` and stores all data in `/data/canvas.db`.
+- **Reverse Proxy (Caddy)** — Terminates TLS on your server and proxies traffic to `127.0.0.1:3000`.
+- **Authentication** — In production (`NODE_ENV=production`), Canvas signs in users via **Google OAuth** and/or **GitHub OAuth**, issues a signed HTTP-only `canvas_session` cookie (`AUTH_SECRET`), and checks that the verified email exists in the `users` table with `is_active = 1`.
 
 ## Prerequisites
 
-- A Linux server with **Docker** and **Docker Compose** (`docker compose` v2+) installed.
-- A **Cloudflare** account with Zero Trust (Cloudflare Tunnel + Cloudflare Access) configured for your domain, pointing the tunnel's public hostname to `http://canvas:3000`.
-- The packaged container image from the repository's **Packages** page (GitHub Container Registry):
+- A Linux server with **Docker**, **Docker Compose** (`docker compose` v2+), and **Caddy** installed.
+- OAuth credentials for Google and/or GitHub:
+  - **Google OAuth**: Create an OAuth 2.0 Client ID (Web application) in Google Cloud Console with authorized redirect URI:
+    `https://your-domain.example/api/auth/callback/google`
+  - **GitHub OAuth**: Create an OAuth App in GitHub Developer Settings with authorization callback URL:
+    `https://your-domain.example/api/auth/callback/github`
+- The packaged container image from GitHub Container Registry:
   ```text
   ghcr.io/alyashour/canvas:latest
   ```
-  *(If the package is private, authenticate first with `docker login ghcr.io` using a Personal Access Token with `read:packages` scope.)*
 
 ---
 
 ## 1. Prepare Persistent Storage on the Host
 
 Because containers are ephemeral, you **must** store the SQLite database outside the container on your server's filesystem so your data is not lost when a container stops, is removed, or is upgraded.
-
-Create a directory for your deployment configuration and persistent database storage (for example, `~/canvas/data`):
 
 ```bash
 mkdir -p ~/canvas/data
@@ -43,8 +44,6 @@ sudo chown -R 1001:1001 ./data
 
 ## 2. Pull the Packaged Container Image
 
-Pull the latest image (or a specific version tag, such as `:v0.1.0`) from the repository's container registry:
-
 ```bash
 docker pull ghcr.io/alyashour/canvas:latest
 ```
@@ -53,47 +52,45 @@ docker pull ghcr.io/alyashour/canvas:latest
 
 ## 3. Configure Environment Variables
 
-Create a `.env` file in `~/canvas/.env` based on [`.env.example`](../.env.example):
+Create `~/canvas/.env` based on [`.env.example`](../.env.example):
 
 ```env
-# Production (Cloudflare Access)
-CF_ACCESS_TEAM_DOMAIN=your-team.cloudflareaccess.com
-CF_ACCESS_AUD=your-application-audience-tag
-CLOUDFLARE_TUNNEL_TOKEN=your-tunnel-token
+AUTH_SECRET=replace-with-output-of-openssl-rand-base64-32
+APP_URL=https://your-domain.example
+
+GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+
+GITHUB_CLIENT_ID=your-github-client-id
+GITHUB_CLIENT_SECRET=your-github-client-secret
 ```
 
-> **Note:** Do not set `DEV_USER_EMAIL` in production. In Docker, `NODE_ENV` is set to `production`, so Canvas always enforces Cloudflare Access JWT verification.
+> **Note:** Do not set `DEV_USER_EMAIL` in production. In Docker, `NODE_ENV` is set to `production`, so Canvas always enforces signed session cookies.
 
 ---
 
-## 4. Download `docker-compose.yml`
+## 4. Configure Caddy
 
-Use the [`docker-compose.yml`](../docker-compose.yml) from the repository, which is already configured to pull `ghcr.io/alyashour/canvas:latest`, mount `./data:/data` so your SQLite database (`canvas.db`) persists on the host, and run `cloudflared`:
+Add a site block to your `Caddyfile`:
+
+```caddyfile
+your-domain.example {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+Reload Caddy after updating the `Caddyfile`.
+
+---
+
+## 5. Download `docker-compose.yml` and Start the Stack
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/alyashour/canvas/main/docker-compose.yml
-```
-
-*(If you prefer to store the database in another host directory such as `/var/lib/canvas/data`, update the `./data:/data` line under `volumes:` in `docker-compose.yml`.)*
-
-> **Optional — Direct Reverse Proxy (without Cloudflare Tunnel):**
-> If you terminate TLS and inject `cf-access-jwt-assertion` via another reverse proxy on the same host (instead of `cloudflared`), remove the `cloudflared` service from `docker-compose.yml` and bind port `3000` to localhost only:
-> ```yaml
->     ports:
->       - "127.0.0.1:3000:3000"
-> ```
-
----
-
-## 5. Start the Stack
-
-Start the services in detached mode:
-
-```bash
 docker compose up -d
 ```
 
-Verify that both containers are running and check the logs:
+Verify that the container is running and check the logs:
 
 ```bash
 docker compose ps
@@ -106,7 +103,7 @@ On first boot, Canvas automatically initializes `/data/canvas.db` with the requi
 
 ## 6. Add Authorized Users
 
-Cloudflare Access verifies *who* is connecting, and Canvas's `users` table controls *who is authorized* inside the app. Add your team members to `./data/canvas.db` using `sqlite3` inside the running container:
+Google and GitHub OAuth verify *who* is signing in, and Canvas's `users` table controls *who is authorized* inside the app. Add your team members to `./data/canvas.db` using `sqlite3` inside the running container:
 
 ```bash
 docker compose exec canvas sqlite3 /data/canvas.db \
@@ -114,7 +111,7 @@ docker compose exec canvas sqlite3 /data/canvas.db \
    VALUES ('user-1', 'user@example.com', 'Jane Doe', 'JD', '#1F6E58', 1, $(date +%s000));"
 ```
 
-Repeat for each team member (using a unique `id`, their Cloudflare Access `email`, display `name`, two-letter `avatar_initials`, and hex `avatar_color`).
+Repeat for each team member (using a unique `id`, their Google/GitHub `email`, display `name`, two-letter `avatar_initials`, and hex `avatar_color`).
 
 ---
 

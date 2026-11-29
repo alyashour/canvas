@@ -1,7 +1,7 @@
 import React from "react";
 import { getSqlite } from "@/db/client";
 import { seedDatabase } from "@/db/seed";
-import { requireActiveUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import {
   CriteriaClient,
   type CriterionRow,
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function CriteriaPage() {
   seedDatabase();
-  const user = await requireActiveUser();
+  const user = await requirePageUser("/criteria");
   const sqlite = getSqlite();
 
   const rows = sqlite

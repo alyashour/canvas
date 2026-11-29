@@ -5,10 +5,10 @@
 1. Copy the example environment file:
 
    ```bash
-   cp .env.example .env.local
+   cp .env.example .env
    ```
 
-   In development (`NODE_ENV=development`), `DEV_USER_EMAIL` bypasses Cloudflare Access JWT verification.
+   In development (`NODE_ENV=development`), `DEV_USER_EMAIL` bypasses session cookie verification.
 
 2. Install dependencies and seed the database:
 
@@ -43,12 +43,13 @@ If you want to build and test the Docker image locally from source before pushin
 docker build -t ghcr.io/alyashour/canvas:latest .
 ```
 
-Then run the standalone container directly on port `3000` (without `cloudflared`):
+Then run the standalone container directly on port `3000`:
 
 ```bash
-docker run --rm -p 3000:3000 -v ./data:/data \
-  -e CF_ACCESS_TEAM_DOMAIN=your-team.cloudflareaccess.com \
-  -e CF_ACCESS_AUD=your-application-audience-tag \
+docker run --rm \
+  -p 3000:3000 \ 
+  -v ./data:/data \
+  --env-file .env_file \
   ghcr.io/alyashour/canvas:latest
 ```
 

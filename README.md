@@ -12,6 +12,6 @@ A workspace for capturing, researching, and evaluating startup ideas.
 ## Deployment & Docs
 
 - [Development Guide](docs/dev.md) - How to build
-- [Deployment Guide](docs/deployment.md) — Docker Compose + Cloudflare Tunnel setup
+- [Deployment Guide](docs/deployment.md) — Docker Compose + Caddy + OAuth setup
 - [Upgrade Guide](docs/upgrade.md) — Updating a running deployment
 - [Design System](design/system.md) — Visual and UI guidelines

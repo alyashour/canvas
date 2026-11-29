@@ -1,7 +1,12 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
-import { headers } from "next/headers";
+import { SignJWT, jwtVerify } from "jose";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import type Database from "better-sqlite3";
 import { getSqlite } from "@/db/client";
+
+export const SESSION_COOKIE_NAME = "canvas_session";
+export const DEV_LOGOUT_COOKIE_NAME = "canvas_dev_logged_out";
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 export interface AuthenticatedUser {
   id: string;
@@ -21,43 +26,66 @@ export class AuthError extends Error {
   }
 }
 
-let cachedJwks: ReturnType<typeof createRemoteJWKSet> | null = null;
-let cachedDomain: string | null = null;
-
-function getJwks(teamDomain: string) {
-  if (!cachedJwks || cachedDomain !== teamDomain) {
-    const cleanDomain = teamDomain.replace(/^https?:\/\//, "").replace(/\/$/, "");
-    cachedDomain = cleanDomain;
-    cachedJwks = createRemoteJWKSet(
-      new URL(`https://${cleanDomain}/cdn-cgi/access/certs`)
-    );
+function getAuthSecret(): Uint8Array {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret || secret.length < 16) {
+    throw new AuthError("AUTH_SECRET is not configured", 401);
   }
-  return cachedJwks;
+  return new TextEncoder().encode(secret);
 }
 
-export async function verifyCloudflareJwt(token: string): Promise<string> {
-  const teamDomain = process.env.CF_ACCESS_TEAM_DOMAIN;
-  const aud = process.env.CF_ACCESS_AUD;
-
-  if (!teamDomain || !aud) {
-    throw new AuthError("Cloudflare Access is not configured", 401);
+export function parseCookieHeader(
+  cookieHeader: string | null,
+  name: string
+): string | null {
+  if (!cookieHeader) return null;
+  const pairs = cookieHeader.split(";");
+  for (const pair of pairs) {
+    const idx = pair.indexOf("=");
+    if (idx === -1) continue;
+    const key = pair.slice(0, idx).trim();
+    if (key === name) {
+      const raw = pair.slice(idx + 1).trim();
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
+    }
   }
+  return null;
+}
 
+export async function createSessionToken(user: {
+  id: string;
+  email: string;
+}): Promise<string> {
+  const secret = getAuthSecret();
+  return new SignJWT({ email: user.email.toLowerCase() })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(user.id)
+    .setIssuedAt()
+    .setExpirationTime(`${SESSION_MAX_AGE_SECONDS}s`)
+    .sign(secret);
+}
+
+export async function verifySessionToken(
+  token: string
+): Promise<{ userId: string; email: string }> {
+  const secret = getAuthSecret();
   try {
-    const jwks = getJwks(teamDomain);
-    const cleanDomain = teamDomain.replace(/^https?:\/\//, "").replace(/\/$/, "");
-    const { payload } = await jwtVerify(token, jwks, {
-      issuer: `https://${cleanDomain}`,
-      audience: aud,
+    const { payload } = await jwtVerify(token, secret, {
+      algorithms: ["HS256"],
     });
     const email = payload.email;
-    if (typeof email !== "string" || !email) {
-      throw new AuthError("JWT missing email claim", 403);
+    const sub = payload.sub;
+    if (typeof email !== "string" || !email || typeof sub !== "string" || !sub) {
+      throw new AuthError("Invalid session claims", 401);
     }
-    return email.toLowerCase();
+    return { userId: sub, email: email.toLowerCase() };
   } catch (err) {
     if (err instanceof AuthError) throw err;
-    throw new AuthError("Invalid Cloudflare Access JWT", 401);
+    throw new AuthError("Invalid or expired session", 401);
   }
 }
 
@@ -98,15 +126,25 @@ export function resolveActiveUser(
   };
 }
 
+async function readCookieValue(
+  name: string,
+  incomingHeaders?: Headers
+): Promise<string | null> {
+  if (incomingHeaders) {
+    return parseCookieHeader(incomingHeaders.get("cookie"), name);
+  }
+  const cookieStore = await cookies();
+  return cookieStore.get(name)?.value ?? null;
+}
+
 export async function requireActiveUser(
   incomingHeaders?: Headers,
   sqlite: Database.Database = getSqlite()
 ): Promise<AuthenticatedUser> {
-  const h = incomingHeaders ?? (await headers());
-  const jwt = h.get("cf-access-jwt-assertion");
+  const token = await readCookieValue(SESSION_COOKIE_NAME, incomingHeaders);
 
-  if (jwt) {
-    const email = await verifyCloudflareJwt(jwt);
+  if (token) {
+    const { email } = await verifySessionToken(token);
     return resolveActiveUser(sqlite, email);
   }
 
@@ -114,8 +152,46 @@ export async function requireActiveUser(
     process.env.NODE_ENV === "development" &&
     process.env.DEV_USER_EMAIL
   ) {
-    return resolveActiveUser(sqlite, process.env.DEV_USER_EMAIL);
+    const devLoggedOut = await readCookieValue(
+      DEV_LOGOUT_COOKIE_NAME,
+      incomingHeaders
+    );
+    if (devLoggedOut !== "1") {
+      // Only read headers when needed in dev bypass
+      if (!incomingHeaders) {
+        await headers();
+      }
+      return resolveActiveUser(sqlite, process.env.DEV_USER_EMAIL);
+    }
   }
 
-  throw new AuthError("Missing Cloudflare Access assertion", 401);
+  throw new AuthError("Authentication required", 401);
+}
+
+export async function getOptionalActiveUser(
+  incomingHeaders?: Headers,
+  sqlite: Database.Database = getSqlite()
+): Promise<AuthenticatedUser | null> {
+  try {
+    return await requireActiveUser(incomingHeaders, sqlite);
+  } catch {
+    return null;
+  }
+}
+
+export async function requirePageUser(
+  nextPath?: string
+): Promise<AuthenticatedUser> {
+  try {
+    return await requireActiveUser();
+  } catch (err) {
+    if (err instanceof AuthError && err.status === 403) {
+      redirect("/login?error=unauthorized");
+    }
+    const target =
+      nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+        ? `/login?next=${encodeURIComponent(nextPath)}`
+        : "/login";
+    redirect(target);
+  }
 }

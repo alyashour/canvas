@@ -33,6 +33,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
   const [avatarInitials, setAvatarInitials] = useState(user.avatarInitials);
   const [avatarColor, setAvatarColor] = useState(user.avatarColor.toUpperCase());
   const [saving, setSaving] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -296,6 +297,26 @@ export function ProfileClient({ user }: ProfileClientProps) {
           </button>
         </div>
       </form>
+
+      <div className="mt-8 border-t border-[var(--hairline)] pt-6">
+        <button
+          type="button"
+          disabled={signingOut}
+          onClick={async () => {
+            setSigningOut(true);
+            try {
+              await fetch("/api/auth/logout", { method: "POST" });
+              router.push("/login");
+              router.refresh();
+            } finally {
+              setSigningOut(false);
+            }
+          }}
+          className="rounded-[6px] border border-[var(--hairline-strong)] bg-[var(--surface-white)] px-3.5 py-2 text-[13.5px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] disabled:opacity-50"
+        >
+          {signingOut ? "Signing out…" : "Sign out"}
+        </button>
+      </div>
 
       <BottomNav
         user={currentUser}

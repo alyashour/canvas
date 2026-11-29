@@ -1,7 +1,7 @@
 import React from "react";
 import { getSqlite } from "@/db/client";
 import { seedDatabase } from "@/db/seed";
-import { requireActiveUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { loadIdeaWorkspace } from "@/lib/domain/idea-loader";
 import { HomeClient, type HomeIdeaItem } from "@/components/HomeClient";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function IdeasPage() {
   seedDatabase();
-  const user = await requireActiveUser();
+  const user = await requirePageUser("/ideas");
   const sqlite = getSqlite();
 
   const rows = sqlite
