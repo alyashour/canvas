@@ -27,6 +27,8 @@
   position: relative;
   font-family: var(--font-serif), Georgia, serif;
   font-weight: 400;
+  font-kerning: none;
+  font-variant-ligatures: none;
   font-size: clamp(4rem, 21vw, 13rem);
   line-height: 1;
   letter-spacing: -.065em;
@@ -61,6 +63,7 @@
 .open:hover { background: var(--emerald-hover); }
 .open:focus-visible { outline: 2px solid var(--emerald); outline-offset: 4px; }
 .pointer { display: none; }
+.letter { position: relative; }
 
 .info {
   position: absolute;
@@ -115,7 +118,6 @@
     animation: place var(--pointer-time) ease-in-out var(--draw-time);
   }
   .page[data-state="animating"] .letter {
-    position: relative;
     --press: calc(var(--type-start) + var(--index) * var(--key-time));
     animation: select 1ms step-start var(--press) backwards;
   }
