@@ -247,7 +247,10 @@ export function ExploreClient({
   }
 
   async function handleAnnotationDeleted(id: string) {
-    await fetch(`/api/annotations?id=${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/annotations?id=${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      throw new Error("Failed to delete annotation");
+    }
     setIdea((prev) => ({
       ...prev,
       annotations: prev.annotations.filter((a) => a.id !== id),

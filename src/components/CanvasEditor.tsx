@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Mark, mergeAttributes } from "@tiptap/core";
@@ -45,7 +45,29 @@ interface CanvasEditorProps {
   onSave: (html: string) => Promise<void>;
   onAnnotationCreated: (annotation: AnnotationItem) => void;
   onAnnotationResolved: (id: string, resolved: boolean) => void;
-  onAnnotationDeleted: (id: string) => void;
+  onAnnotationDeleted: (id: string) => void | Promise<void>;
+}
+
+function removeAnnotationMarks(
+  editor: Editor,
+  shouldRemove: (annotationId: string) => boolean
+): boolean {
+  const { tr } = editor.state;
+  editor.state.doc.descendants((node, pos) => {
+    if (!node.isText) return;
+    for (const mark of node.marks) {
+      if (
+        mark.type.name === "inkAnnotation" &&
+        typeof mark.attrs.annotationId === "string" &&
+        shouldRemove(mark.attrs.annotationId)
+      ) {
+        tr.removeMark(pos, pos + node.nodeSize, mark);
+      }
+    }
+  });
+  if (!tr.docChanged) return false;
+  editor.view.dispatch(tr);
+  return true;
 }
 
 export function CanvasEditor({
@@ -60,6 +82,9 @@ export function CanvasEditor({
   onAnnotationDeleted,
 }: CanvasEditorProps) {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
+  const [activeAnnotationId, setActiveAnnotationId] = useState<string | null>(
+    null
+  );
   const [noteDraft, setNoteDraft] = useState<{
     quote: string;
     from: number;
@@ -68,6 +93,10 @@ export function CanvasEditor({
   } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestHtmlRef = useRef(content);
+
+  const activeAnnotations = annotations.filter(
+    (a) => a.targetType === targetType && a.targetId === targetId
+  );
 
   const flushSave = useCallback(
     async (html: string) => {
@@ -94,6 +123,14 @@ export function CanvasEditor({
     ],
     content,
     immediatelyRender: false,
+    onCreate: ({ editor: ed }) => {
+      const validIds = new Set(activeAnnotations.map((a) => a.id));
+      if (removeAnnotationMarks(ed, (id) => !validIds.has(id))) {
+        const html = ed.getHTML();
+        latestHtmlRef.current = html;
+        void flushSave(html);
+      }
+    },
     onUpdate: ({ editor: ed }) => {
       const html = ed.getHTML();
       latestHtmlRef.current = html;
@@ -164,12 +201,22 @@ export function CanvasEditor({
 
     await flushSave(editor.getHTML());
     onAnnotationCreated(annotation);
+    setActiveAnnotationId(annotation.id);
     setNoteDraft(null);
   }
 
-  const activeAnnotations = annotations.filter(
-    (a) => a.targetType === targetType && a.targetId === targetId
-  );
+  async function handleDeleteAnnotation(id: string) {
+    await onAnnotationDeleted(id);
+    if (activeAnnotationId === id) {
+      setActiveAnnotationId(null);
+    }
+    if (!editor) return;
+    if (removeAnnotationMarks(editor, (markId) => markId === id)) {
+      const html = editor.getHTML();
+      latestHtmlRef.current = html;
+      await flushSave(html);
+    }
+  }
 
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
@@ -192,7 +239,19 @@ export function CanvasEditor({
           </span>
         </div>
 
-        <EditorContent editor={editor} />
+        <div
+          onClick={(e) => {
+            const target = (e.target as HTMLElement).closest(
+              "[data-annotation-id]"
+            );
+            const id = target?.getAttribute("data-annotation-id") ?? null;
+            setActiveAnnotationId(
+              id && activeAnnotations.some((a) => a.id === id) ? id : null
+            );
+          }}
+        >
+          <EditorContent editor={editor} />
+        </div>
       </div>
 
       {/* Margin Notes Column */}
@@ -236,9 +295,12 @@ export function CanvasEditor({
         {activeAnnotations.map((ann) => (
           <div
             key={ann.id}
-            className={`vector-frame-secondary p-3 text-[13px] ${
-              ann.resolvedAt ? "opacity-55" : ""
-            }`}
+            onClick={() => setActiveAnnotationId(ann.id)}
+            className={`cursor-pointer rounded-[6px] border p-3 text-[13px] transition-colors ${
+              activeAnnotationId === ann.id
+                ? "border-[var(--emerald)] bg-[var(--mint)]"
+                : "border-[var(--hairline-strong)] bg-[var(--linen-elevated)]"
+            } ${ann.resolvedAt ? "opacity-55" : ""}`}
           >
             <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--slate)]">
               <span className="font-medium text-[var(--ink)]">
@@ -248,9 +310,10 @@ export function CanvasEditor({
                 <button
                   type="button"
                   title={ann.resolvedAt ? "Reopen" : "Resolve"}
-                  onClick={() =>
-                    onAnnotationResolved(ann.id, !ann.resolvedAt)
-                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onAnnotationResolved(ann.id, !ann.resolvedAt);
+                  }}
                   className="hover:text-[var(--emerald)]"
                 >
                   <Check className="h-3.5 w-3.5" />
@@ -258,7 +321,10 @@ export function CanvasEditor({
                 <button
                   type="button"
                   title="Delete note"
-                  onClick={() => onAnnotationDeleted(ann.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleDeleteAnnotation(ann.id);
+                  }}
                   className="hover:text-[var(--rust)]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

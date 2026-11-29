@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import Link from "next/link";
 import type { AnnotationItem, IdeaWorkspaceData } from "@/lib/domain/idea-loader";
 import type { TopicTreeNode } from "@/lib/domain/progress";
+import { stripOrphanedAnnotationSpans } from "@/lib/domain/annotations";
 import { BottomNav, type NavUser } from "./BottomNav";
 import { SegmentedProgressBar } from "./SegmentedProgressBar";
 import { InkThreadScroller } from "./InkThreadScroller";
@@ -66,13 +67,12 @@ export function ReadClient({
   const [hideUnfinished, setHideUnfinished] = useState(false);
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const validAnnotationIds = new Set(idea.annotations.map((a) => a.id));
 
   function handleProseClick(e: React.MouseEvent<HTMLDivElement>) {
     const target = (e.target as HTMLElement).closest("[data-annotation-id]");
-    if (target) {
-      const id = target.getAttribute("data-annotation-id");
-      if (id) setActiveNoteId(id);
-    }
+    const id = target?.getAttribute("data-annotation-id") ?? null;
+    setActiveNoteId(id && validAnnotationIds.has(id) ? id : null);
   }
 
   const visiblePillars = idea.pillars.filter((p) => {
@@ -128,7 +128,12 @@ export function ReadClient({
           <div
             onClick={handleProseClick}
             className="tiptap mt-2"
-            dangerouslySetInnerHTML={{ __html: topic.content }}
+            dangerouslySetInnerHTML={{
+              __html: stripOrphanedAnnotationSpans(
+                topic.content,
+                validAnnotationIds
+              ),
+            }}
           />
         ) : (
           <p className="mt-2 font-serif-editorial text-[16px] italic text-[var(--muted)]">
@@ -240,7 +245,12 @@ export function ReadClient({
               <div
                 onClick={handleProseClick}
                 className="tiptap"
-                dangerouslySetInnerHTML={{ __html: idea.detailsContent }}
+                dangerouslySetInnerHTML={{
+                  __html: stripOrphanedAnnotationSpans(
+                    idea.detailsContent,
+                    validAnnotationIds
+                  ),
+                }}
               />
             ) : (
               <p className="font-serif-editorial text-[17px] italic text-[var(--muted)]">
@@ -280,7 +290,12 @@ export function ReadClient({
                   <div
                     onClick={handleProseClick}
                     className="tiptap"
-                    dangerouslySetInnerHTML={{ __html: pillar.content }}
+                    dangerouslySetInnerHTML={{
+                      __html: stripOrphanedAnnotationSpans(
+                        pillar.content,
+                        validAnnotationIds
+                      ),
+                    }}
                   />
                 )}
                 <SectionNotes
