@@ -189,7 +189,7 @@ export function ReadClient({
   }
 
   return (
-    <div className="relative mx-auto max-w-6xl px-6 pt-12 pb-36">
+    <div className="mx-auto max-w-6xl px-6 pt-12 pb-36">
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-[210px_minmax(0,1fr)]">
         {/* Plain Sticky Outline */}
         <aside className="hidden lg:block">
