@@ -1,0 +1,120 @@
+.page {
+  --draw-time: 850ms;
+  --pointer-time: 420ms;
+  --typing-pause: 280ms;
+  --key-time: 105ms;
+  --button-pause: 635ms;
+  --button-fade: 180ms;
+
+  --study-width: min(98vw, 950px);
+  --place-time: calc(var(--draw-time) + var(--pointer-time));
+  --type-start: calc(var(--place-time) + var(--typing-pause));
+  --finish: calc(var(--type-start) + (var(--letters) - 1) * var(--key-time) + var(--button-pause));
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+}
+.title {
+  isolation: isolate;
+  position: relative;
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(4rem, 21vw, 13rem);
+  line-height: 1;
+  letter-spacing: -.065em;
+  padding-right: .055em;
+}
+.study {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 2%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  width: var(--study-width);
+  overflow: visible;
+}
+.stroke { fill: none; stroke: var(--emerald); stroke-opacity: .58; stroke-width: 3; stroke-linecap: round; }
+.pen { offset-anchor: 0 0; offset-rotate: 0deg; offset-distance: 100%; transform-box: view-box; }
+.open {
+  margin-top: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--linen-elevated);
+  font-size: 14px;
+  font-weight: 500;
+}
+.open:hover { background: var(--emerald-hover); }
+.open:focus-visible { outline: 2px solid var(--emerald); outline-offset: 4px; }
+.pointer { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .stroke, .pen { animation: trace var(--draw-time) cubic-bezier(.35,.05,.2,1) backwards; }
+  .stroke { stroke-dasharray: 1; animation-name: ink; }
+  .pen {
+    animation-name: trace, release;
+    animation-duration: var(--draw-time), 1ms;
+    animation-delay: 0ms, var(--draw-time);
+    animation-fill-mode: backwards, forwards;
+  }
+  .controls { animation: deselect var(--pointer-time) var(--draw-time) both; }
+  .pointer {
+    display: block;
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+    animation: place var(--pointer-time) ease-in-out var(--draw-time);
+  }
+  .letter {
+    position: relative;
+    --press: calc(var(--type-start) + var(--index) * var(--key-time));
+    animation: select 1ms step-start var(--press) backwards;
+  }
+  .title::before, .letter::after {
+    content: "";
+    position: absolute;
+    width: 2px;
+    height: .76em;
+    background: var(--ink);
+    opacity: 0;
+  }
+  .title::before {
+    left: 0;
+    top: .03em;
+    animation: caret calc(var(--type-start) - var(--place-time)) var(--place-time);
+  }
+  .letter::after {
+    left: 100%;
+    top: 50%;
+    transform: translateY(-53%);
+    animation: caret var(--key-time) var(--press);
+  }
+  .letter:last-child::after { animation-duration: calc(var(--finish) - var(--press)); }
+  .open { animation: appear var(--button-fade) ease-out var(--finish) backwards; }
+}
+@keyframes place {
+  from {
+    opacity: 1;
+    left: calc(50% + var(--study-width) * 150 / 420);
+    top: calc(50% - var(--study-width) * 7 / 420);
+  }
+  to { opacity: 1; left: 0; top: .4em; }
+}
+@keyframes caret { from, to { opacity: 1; } }
+@keyframes release { to { opacity: 0; } }
+@keyframes deselect { 0%, 45% { opacity: 1; } to { opacity: 0; } }
+@keyframes ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes trace { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes select { from { opacity: 0; } to { opacity: 1; } }
+@keyframes appear {
+  from { opacity: 0; visibility: hidden; transform: translateY(4px); }
+  to { opacity: 1; visibility: visible; transform: translateY(0); }
+}

@@ -860,7 +860,7 @@ export function ExploreClient({
         contextualLinks={
           <>
             <Link
-              href="/"
+              href="/ideas"
               className="transition-colors hover:text-[var(--ink)]"
             >
               Ideas

@@ -151,3 +151,153 @@ body {
   pointer-events: none;
   height: 0;
 }
+
+/* Landing: Vector Square Tool & Diagonal Sheen */
+@keyframes canvasSquareMarquee {
+  0% {
+    width: 0%;
+    height: 0%;
+    opacity: 0;
+  }
+  4% {
+    width: 0%;
+    height: 0%;
+    opacity: 0.9;
+  }
+  34% {
+    width: 100%;
+    height: 100%;
+    opacity: 0.85;
+  }
+  44% {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+  100% {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes canvasSquareCursor {
+  0% {
+    left: 0%;
+    top: 0%;
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  5% {
+    left: 0%;
+    top: 0%;
+    opacity: 1;
+    transform: scale(1);
+  }
+  34% {
+    left: 100%;
+    top: 100%;
+    opacity: 1;
+    transform: scale(1);
+  }
+  44% {
+    left: 100%;
+    top: 100%;
+    opacity: 1;
+    transform: scale(0.96);
+  }
+  54% {
+    left: 100%;
+    top: 100%;
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    left: 0%;
+    top: 0%;
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes canvasDiagonalSheen {
+  0%,
+  36% {
+    background-position: 145% 0;
+  }
+  72%,
+  100% {
+    background-position: -145% 0;
+  }
+}
+
+@keyframes canvasFrameSheen {
+  0%,
+  36% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  46% {
+    opacity: 0.55;
+  }
+  70% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.canvas-square-marquee {
+  animation: canvasSquareMarquee 6.4s var(--ease-spring) infinite;
+}
+
+.canvas-square-cursor {
+  animation: canvasSquareCursor 6.4s var(--ease-spring) infinite;
+}
+
+.canvas-text-sheen {
+  background-image: linear-gradient(
+    118deg,
+    transparent 0%,
+    transparent 39%,
+    rgba(250, 249, 245, 0.92) 47%,
+    rgba(207, 232, 223, 0.88) 51%,
+    rgba(31, 110, 88, 0.35) 55%,
+    transparent 62%,
+    transparent 100%
+  );
+  background-size: 260% 100%;
+  background-position: 145% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: canvasDiagonalSheen 6.4s ease-in-out infinite;
+}
+
+.canvas-frame-sheen {
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  animation: canvasFrameSheen 6.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-square-marquee,
+  .canvas-frame-sheen,
+  .canvas-text-sheen {
+    animation: none;
+  }
+  .canvas-square-cursor {
+    animation: none;
+    left: 100%;
+    top: 100%;
+    opacity: 1;
+  }
+}

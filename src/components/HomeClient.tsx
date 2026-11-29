@@ -386,7 +386,7 @@ export function HomeClient({
         contextualLinks={
           <>
             <Link
-              href="/"
+              href="/ideas"
               className="font-medium text-[var(--ink)] transition-colors hover:text-[var(--emerald)]"
             >
               Ideas

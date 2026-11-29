@@ -160,7 +160,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
         user={currentUser}
         contextualLinks={
           <>
-            <Link href="/" className="transition-colors hover:text-[var(--ink)]">
+            <Link href="/ideas" className="transition-colors hover:text-[var(--ink)]">
               Ideas
             </Link>
             <span className="text-[var(--hairline-strong)]">·</span>
