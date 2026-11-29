@@ -15,6 +15,7 @@ import { BottomNav, type NavUser } from "./BottomNav";
 import { SegmentedProgressBar } from "./SegmentedProgressBar";
 import { StatusSelector } from "./StatusSelector";
 import { CanvasEditor } from "./CanvasEditor";
+import { InkThreadScroller } from "./InkThreadScroller";
 
 type SelectedNode =
   | { kind: "details" }
@@ -337,6 +338,7 @@ export function ExploreClient({
 
   return (
     <div className="flex min-h-screen">
+      <InkThreadScroller />
       {/* Slim Left Tree Sidebar (Resizable) */}
       <aside
         style={{ width: `${sidebarWidth}px` }}

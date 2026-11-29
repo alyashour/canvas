@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { AnnotationItem, IdeaWorkspaceData } from "@/lib/domain/idea-loader";
 import type { TopicTreeNode } from "@/lib/domain/progress";
 import { stripOrphanedAnnotationSpans } from "@/lib/domain/annotations";
+import { hasVisibleContent } from "@/lib/domain/content";
 import { BottomNav, type NavUser } from "./BottomNav";
 import { SegmentedProgressBar } from "./SegmentedProgressBar";
 import { InkThreadScroller } from "./InkThreadScroller";
@@ -68,6 +69,23 @@ export function ReadClient({
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const validAnnotationIds = new Set(idea.annotations.map((a) => a.id));
+  const unresolvedAnnotations = idea.annotations.filter((a) => !a.resolvedAt);
+
+  function hasUnresolvedNotes(
+    targetType: AnnotationItem["targetType"],
+    targetId: string
+  ): boolean {
+    return unresolvedAnnotations.some(
+      (a) => a.targetType === targetType && a.targetId === targetId
+    );
+  }
+
+  function isTopicVisible(topic: TopicTreeNode): boolean {
+    if (hideUnfinished && isUnfinishedTopic(topic)) return false;
+    if (hasVisibleContent(topic.content)) return true;
+    if (hasUnresolvedNotes("research_topic", topic.topicId)) return true;
+    return topic.children.some(isTopicVisible);
+  }
 
   function handleProseClick(e: React.MouseEvent<HTMLDivElement>) {
     const target = (e.target as HTMLElement).closest("[data-annotation-id]");
@@ -75,16 +93,28 @@ export function ReadClient({
     setActiveNoteId(id && validAnnotationIds.has(id) ? id : null);
   }
 
+  const hasDetails =
+    hasVisibleContent(idea.detailsContent) ||
+    hasUnresolvedNotes("idea_details", idea.id);
+
   const visiblePillars = idea.pillars.filter((p) => {
-    if (!hideUnfinished) return true;
-    const hasActiveTopics = p.topics.some((t) => !isUnfinishedTopic(t));
-    const pillarStarted =
-      p.status === "in_progress" || p.status === "done";
-    return pillarStarted || hasActiveTopics;
+    if (hideUnfinished) {
+      const hasActiveTopics = p.topics.some((t) => !isUnfinishedTopic(t));
+      const pillarStarted =
+        p.status === "in_progress" || p.status === "done";
+      if (!pillarStarted && !hasActiveTopics) return false;
+    }
+    return (
+      hasVisibleContent(p.content) ||
+      hasUnresolvedNotes("idea_pillar", `${idea.id}:${p.pillarId}`) ||
+      p.topics.some(isTopicVisible)
+    );
   });
 
+  const hasCriteria = idea.criteria.length > 0;
+
   function renderTopicOutline(topic: TopicTreeNode, depth: number) {
-    if (hideUnfinished && isUnfinishedTopic(topic)) return null;
+    if (!isTopicVisible(topic)) return null;
     return (
       <div key={topic.topicId} style={{ paddingLeft: `${depth * 10}px` }}>
         <a
@@ -99,8 +129,9 @@ export function ReadClient({
   }
 
   function renderTopicSection(topic: TopicTreeNode, depth: number) {
-    if (hideUnfinished && isUnfinishedTopic(topic)) return null;
+    if (!isTopicVisible(topic)) return null;
     const HeadingTag = depth === 0 ? "h3" : "h4";
+    const visibleChildren = topic.children.filter(isTopicVisible);
 
     return (
       <section
@@ -124,7 +155,7 @@ export function ReadClient({
           </Link>
         </div>
 
-        {topic.content ? (
+        {hasVisibleContent(topic.content) && (
           <div
             onClick={handleProseClick}
             className="tiptap mt-2"
@@ -135,10 +166,6 @@ export function ReadClient({
               ),
             }}
           />
-        ) : (
-          <p className="mt-2 font-serif-editorial text-[16px] italic text-[var(--muted)]">
-            No notes yet.
-          </p>
         )}
 
         <SectionNotes
@@ -150,9 +177,11 @@ export function ReadClient({
           onSelectNote={setActiveNoteId}
         />
 
-        <div className="pl-4 border-l border-[var(--hairline)]">
-          {topic.children.map((c) => renderTopicSection(c, depth + 1))}
-        </div>
+        {visibleChildren.length > 0 && (
+          <div className="pl-4 border-l border-[var(--hairline)]">
+            {visibleChildren.map((c) => renderTopicSection(c, depth + 1))}
+          </div>
+        )}
       </section>
     );
   }
@@ -163,12 +192,14 @@ export function ReadClient({
         {/* Plain Sticky Outline */}
         <aside className="hidden lg:block">
           <nav className="sticky top-12 space-y-1.5 text-[13px]">
-            <a
-              href="#idea-details"
-              className="block py-0.5 text-[var(--ink)] transition-colors hover:text-[var(--emerald)]"
-            >
-              Idea Details
-            </a>
+            {hasDetails && (
+              <a
+                href="#idea-details"
+                className="block py-0.5 text-[var(--ink)] transition-colors hover:text-[var(--emerald)]"
+              >
+                Idea Details
+              </a>
+            )}
             {visiblePillars.map((p) => (
               <div key={p.pillarId} className="space-y-0.5">
                 <a
@@ -182,12 +213,14 @@ export function ReadClient({
                 </div>
               </div>
             ))}
-            <a
-              href="#founder-criteria"
-              className="block pt-1 text-[var(--slate)] transition-colors hover:text-[var(--emerald)]"
-            >
-              Founder Criteria
-            </a>
+            {hasCriteria && (
+              <a
+                href="#founder-criteria"
+                className="block pt-1 text-[var(--slate)] transition-colors hover:text-[var(--emerald)]"
+              >
+                Founder Criteria
+              </a>
+            )}
           </nav>
         </aside>
 
@@ -229,112 +262,108 @@ export function ReadClient({
           </header>
 
           {/* Idea Details (Shown First) */}
-          <section id="idea-details" className="mb-12 scroll-mt-10">
-            <div className="mb-3 flex items-baseline justify-between">
-              <h2 className="font-serif-editorial text-[26px] font-normal text-[var(--ink)]">
-                Idea Details
-              </h2>
-              <Link
-                href={`/ideas/${idea.id}/explore`}
-                className="text-[12.5px] text-[var(--muted)] transition-colors hover:text-[var(--emerald)]"
-              >
-                Edit
-              </Link>
-            </div>
-            {idea.detailsContent ? (
-              <div
-                onClick={handleProseClick}
-                className="tiptap"
-                dangerouslySetInnerHTML={{
-                  __html: stripOrphanedAnnotationSpans(
-                    idea.detailsContent,
-                    validAnnotationIds
-                  ),
-                }}
-              />
-            ) : (
-              <p className="font-serif-editorial text-[17px] italic text-[var(--muted)]">
-                No details captured yet.
-              </p>
-            )}
-            <SectionNotes
-              notes={idea.annotations.filter(
-                (a) => a.targetType === "idea_details" && a.targetId === idea.id
+          {hasDetails && (
+            <section id="idea-details" className="mb-12 scroll-mt-10">
+              <div className="mb-3 flex items-baseline justify-between">
+                <h2 className="font-serif-editorial text-[26px] font-normal text-[var(--ink)]">
+                  Idea Details
+                </h2>
+                <Link
+                  href={`/ideas/${idea.id}/explore`}
+                  className="text-[12.5px] text-[var(--muted)] transition-colors hover:text-[var(--emerald)]"
+                >
+                  Edit
+                </Link>
+              </div>
+              {hasVisibleContent(idea.detailsContent) && (
+                <div
+                  onClick={handleProseClick}
+                  className="tiptap"
+                  dangerouslySetInnerHTML={{
+                    __html: stripOrphanedAnnotationSpans(
+                      idea.detailsContent,
+                      validAnnotationIds
+                    ),
+                  }}
+                />
               )}
-              activeNoteId={activeNoteId}
-              onSelectNote={setActiveNoteId}
-            />
-          </section>
+              <SectionNotes
+                notes={idea.annotations.filter(
+                  (a) => a.targetType === "idea_details" && a.targetId === idea.id
+                )}
+                activeNoteId={activeNoteId}
+                onSelectNote={setActiveNoteId}
+              />
+            </section>
+          )}
 
           {/* Research Tree */}
-          <div className="space-y-12">
-            {visiblePillars.map((pillar) => (
-              <section
-                key={pillar.pillarId}
-                id={`pillar-${pillar.pillarId}`}
-                className="scroll-mt-10 border-t border-[var(--hairline)] pt-8"
-              >
-                <div className="mb-3 flex items-baseline justify-between gap-4">
-                  <h2 className="font-serif-editorial text-[26px] font-normal text-[var(--ink)]">
-                    {pillar.title}
-                  </h2>
-                  <Link
-                    href={`/ideas/${idea.id}/explore?node=pillar:${pillar.pillarId}`}
-                    className="text-[12.5px] text-[var(--muted)] transition-colors hover:text-[var(--emerald)]"
-                  >
-                    Edit
-                  </Link>
-                </div>
+          {visiblePillars.length > 0 && (
+            <div className="space-y-12">
+              {visiblePillars.map((pillar) => (
+                <section
+                  key={pillar.pillarId}
+                  id={`pillar-${pillar.pillarId}`}
+                  className="scroll-mt-10 border-t border-[var(--hairline)] pt-8 first:border-t-0 first:pt-0"
+                >
+                  <div className="mb-3 flex items-baseline justify-between gap-4">
+                    <h2 className="font-serif-editorial text-[26px] font-normal text-[var(--ink)]">
+                      {pillar.title}
+                    </h2>
+                    <Link
+                      href={`/ideas/${idea.id}/explore?node=pillar:${pillar.pillarId}`}
+                      className="text-[12.5px] text-[var(--muted)] transition-colors hover:text-[var(--emerald)]"
+                    >
+                      Edit
+                    </Link>
+                  </div>
 
-                {pillar.content && (
-                  <div
-                    onClick={handleProseClick}
-                    className="tiptap"
-                    dangerouslySetInnerHTML={{
-                      __html: stripOrphanedAnnotationSpans(
-                        pillar.content,
-                        validAnnotationIds
-                      ),
-                    }}
-                  />
-                )}
-                <SectionNotes
-                  notes={idea.annotations.filter(
-                    (a) =>
-                      a.targetType === "idea_pillar" &&
-                      a.targetId === `${idea.id}:${pillar.pillarId}`
+                  {hasVisibleContent(pillar.content) && (
+                    <div
+                      onClick={handleProseClick}
+                      className="tiptap"
+                      dangerouslySetInnerHTML={{
+                        __html: stripOrphanedAnnotationSpans(
+                          pillar.content,
+                          validAnnotationIds
+                        ),
+                      }}
+                    />
                   )}
-                  activeNoteId={activeNoteId}
-                  onSelectNote={setActiveNoteId}
-                />
+                  <SectionNotes
+                    notes={idea.annotations.filter(
+                      (a) =>
+                        a.targetType === "idea_pillar" &&
+                        a.targetId === `${idea.id}:${pillar.pillarId}`
+                    )}
+                    activeNoteId={activeNoteId}
+                    onSelectNote={setActiveNoteId}
+                  />
 
-                {pillar.topics.map((t) => renderTopicSection(t, 0))}
-              </section>
-            ))}
-          </div>
+                  {pillar.topics.map((t) => renderTopicSection(t, 0))}
+                </section>
+              ))}
+            </div>
+          )}
 
           {/* Founder Criteria Summary */}
-          <section
-            id="founder-criteria"
-            className="mt-12 scroll-mt-10 border-t border-[var(--hairline)] pt-8"
-          >
-            <div className="mb-4 flex items-baseline justify-between">
-              <h2 className="font-serif-editorial text-[26px] font-normal text-[var(--ink)]">
-                Founder Criteria
-              </h2>
-              <Link
-                href={`/ideas/${idea.id}/explore?node=criteria`}
-                className="text-[12.5px] text-[var(--muted)] transition-colors hover:text-[var(--emerald)]"
-              >
-                Edit
-              </Link>
-            </div>
+          {hasCriteria && (
+            <section
+              id="founder-criteria"
+              className="mt-12 scroll-mt-10 border-t border-[var(--hairline)] pt-8"
+            >
+              <div className="mb-4 flex items-baseline justify-between">
+                <h2 className="font-serif-editorial text-[26px] font-normal text-[var(--ink)]">
+                  Founder Criteria
+                </h2>
+                <Link
+                  href={`/ideas/${idea.id}/explore?node=criteria`}
+                  className="text-[12.5px] text-[var(--muted)] transition-colors hover:text-[var(--emerald)]"
+                >
+                  Edit
+                </Link>
+              </div>
 
-            {idea.criteria.length === 0 ? (
-              <p className="font-serif-editorial text-[17px] italic text-[var(--muted)]">
-                No criteria evaluated.
-              </p>
-            ) : (
               <div className="divide-y divide-[var(--hairline)]">
                 {idea.criteria.map((c) => (
                   <div
@@ -358,8 +387,14 @@ export function ReadClient({
                   </div>
                 ))}
               </div>
-            )}
-          </section>
+            </section>
+          )}
+
+          {!hasDetails && visiblePillars.length === 0 && !hasCriteria && (
+            <p className="font-serif-editorial text-[17px] italic text-[var(--muted)]">
+              No research notes yet.
+            </p>
+          )}
         </div>
       </div>
 
