@@ -123,7 +123,7 @@ export function LandingClient({ serverInfo }: { serverInfo: ServerInfo }) {
     setPhase("done");
   }
 
-  function handleLogoClick(e: MouseEvent<HTMLHeadingElement>) {
+  function handlePageClick(e: MouseEvent<HTMLElement>) {
     if (!e.metaKey && !e.ctrlKey) return;
     e.preventDefault();
     const prefersReducedMotion =
@@ -147,13 +147,13 @@ export function LandingClient({ serverInfo }: { serverInfo: ServerInfo }) {
     <main
       key={replayKey}
       className={styles.page}
+      onClick={handlePageClick}
       data-state={phase}
       style={{ "--letters": wordmark.length } as CSSProperties}
     >
       <h1
         className={styles.title}
         aria-label={wordmark}
-        onClick={handleLogoClick}
       >
         <InkStudy />
         <MousePointer2
