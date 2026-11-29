@@ -9,15 +9,6 @@ A workspace for capturing, researching, and evaluating startup ideas.
 - **Research Tracker**: Rich-text idea notes (Tiptap), research topics, forking, pinning, and inline annotations.
 - **Criteria**: Define shared evaluation criteria and score ideas against them.
 
-## Stack
-
-- **Framework**: Next.js 15 (App Router), React 19, TypeScript
-- **Styling**: Tailwind CSS v4
-- **Editor**: Tiptap
-- **Database**: SQLite via `better-sqlite3` & Drizzle ORM
-- **Tests**: Vitest
-
-
 ## Deployment & Docs
 
 - [Development Guide](docs/dev.md) - How to build
