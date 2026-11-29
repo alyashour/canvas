@@ -123,7 +123,34 @@ export async function POST(req: Request) {
         .run(id, user.id, now);
     })();
 
-    return NextResponse.json({ id }, { status: 201 });
+    const totalCriteria = (
+      sqlite.prepare(`SELECT COUNT(*) AS cnt FROM criteria`).get() as {
+        cnt: number;
+      }
+    ).cnt;
+    const workspace = loadIdeaWorkspace(sqlite, id, user.id);
+
+    const idea = {
+      id,
+      description: parsed.data.description,
+      isNew: true,
+      isPinned: workspace?.isPinned ?? false,
+      overallPercent: workspace?.progress.overallPercent ?? 0,
+      pillarSegments: workspace?.progress.pillarSegments ?? [],
+      criteriaPassed: 0,
+      criteriaTotal: totalCriteria,
+      recentUsers: [
+        {
+          id: user.id,
+          name: user.name,
+          initials: user.avatarInitials,
+          color: user.avatarColor,
+        },
+      ],
+      updatedAt: now,
+    };
+
+    return NextResponse.json({ id, idea }, { status: 201 });
   } catch (err) {
     return handleApiError(err);
   }

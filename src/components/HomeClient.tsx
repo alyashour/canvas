@@ -149,10 +149,14 @@ export function HomeClient({
         body: JSON.stringify({ description: newDescription.trim() }),
       });
       if (!res.ok) return;
-      const { id } = (await res.json()) as { id: string };
+      const { idea } = (await res.json()) as { id: string; idea: HomeIdeaItem };
+      setIdeas((prev) => [idea, ...prev]);
+      if (filter === "pinned" || filter === "exploring") {
+        setFilter("all");
+      }
       setShowNewDialog(false);
       setNewDescription("");
-      router.push(`/ideas/${id}/explore`);
+      router.refresh();
     } finally {
       setCreating(false);
     }
@@ -269,7 +273,7 @@ export function HomeClient({
                               ·
                             </span>
                             <span className="font-mono-quiet text-[11.5px]">
-                              {idea.criteriaPassed}/{idea.criteriaTotal} passed
+                              {idea.criteriaPassed}/{idea.criteriaTotal} criteria
                             </span>
                           </>
                         )}
