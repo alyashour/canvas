@@ -75,7 +75,7 @@ Add a site block to your `Caddyfile`:
 
 ```caddyfile
 your-domain.example {
-    reverse_proxy 127.0.0.1:3000
+    reverse_proxy canvas:3000
 }
 ```
 

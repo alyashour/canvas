@@ -15,3 +15,10 @@ services:
       - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET:-}
     volumes:
       - ./data:/data
+    networks:
+      - server_web
+
+networks:
+  server_web:
+    external: true
+
