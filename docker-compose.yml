@@ -1,0 +1,29 @@
+services:
+  canvas:
+    build: .
+    container_name: canvas
+    restart: unless-stopped
+    environment:
+      - CANVAS_DB_PATH=/data/canvas.db
+      - CF_ACCESS_TEAM_DOMAIN=${CF_ACCESS_TEAM_DOMAIN}
+      - CF_ACCESS_AUD=${CF_ACCESS_AUD}
+    volumes:
+      - ./data:/data
+    networks:
+      - canvas_internal
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: canvas-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - canvas
+    networks:
+      - canvas_internal
+
+networks:
+  canvas_internal:
+    driver: bridge

@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+:root {
+  --linen: #F6F5F0;
+  --linen-elevated: #FAF9F5;
+  --sidebar: #EFEFE9;
+  --surface-white: #FFFFFF;
+  --ink: #1B241E;
+  --prose: #2B362F;
+  --slate: #5E6B62;
+  --muted: #829086;
+  --hairline: #DFE2DC;
+  --hairline-strong: #C6CCC2;
+  --emerald: #1F6E58;
+  --emerald-hover: #185947;
+  --mint: #E3F0EC;
+  --mint-highlight: #CFE8DF;
+  --rust: #A23B35;
+  --rust-bg: #F7E7E6;
+
+  --ease-snap: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-snap: 140ms;
+  --dur-spring: 320ms;
+}
+
+::selection {
+  background: var(--mint-highlight);
+  color: var(--emerald);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--linen);
+  color: var(--ink);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--linen);
+  color: var(--ink);
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+}
+
+.font-mono-quiet {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Editorial Vector Frames (no pills) */
+.vector-frame {
+  background: var(--surface-white);
+  border: 1.2px solid var(--ink);
+  border-radius: 8px;
+}
+
+.vector-frame-secondary {
+  background: var(--linen-elevated);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 6px;
+}
+
+/* Ink-underline annotation mark */
+.ink-annotation {
+  border-bottom: 1.5px solid var(--emerald);
+  background: rgba(207, 232, 223, 0.35);
+  cursor: pointer;
+  transition: background var(--dur-snap) var(--ease-snap);
+}
+
+.ink-annotation:hover,
+.ink-annotation.is-active {
+  background: var(--mint-highlight);
+}
+
+/* Tiptap page-native editor reset */
+.tiptap {
+  outline: none;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 18px;
+  line-height: 1.65;
+  color: var(--prose);
+}
+
+.tiptap p {
+  margin-bottom: 1em;
+}
+
+.tiptap h1 {
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--ink);
+  margin: 1.4em 0 0.5em;
+  letter-spacing: -0.02em;
+}
+
+.tiptap h2 {
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--ink);
+  margin: 1.6em 0 0.5em;
+  letter-spacing: -0.015em;
+}
+
+.tiptap h3 {
+  font-size: 19px;
+  font-weight: 400;
+  color: var(--ink);
+  margin: 1.3em 0 0.4em;
+}
+
+.tiptap ul,
+.tiptap ol {
+  padding-left: 1.4em;
+  margin-bottom: 1em;
+}
+
+.tiptap blockquote {
+  border-left: 2px solid var(--emerald);
+  padding-left: 1em;
+  color: var(--slate);
+  font-style: italic;
+  margin: 1em 0;
+}
+
+.tiptap pre {
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  background: var(--sidebar);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 1em 0;
+}
+
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--muted);
+  pointer-events: none;
+  height: 0;
+}
