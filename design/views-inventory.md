@@ -21,11 +21,11 @@
 ## Floating Bottom-Corner Navigation (Zero Top Bar)
 
 To put maximum emphasis on the content rather than the product name or header:
-- **Bottom-Left Floating Pill:** Holds the **`Canvas`** anchor (back to Home), contextual view links (`Criteria` on Home, `Read · Fork` on Explore, `Edit · Hide unfinished` on Read, `Ideas` on Criteria), and the clickable **Account Profile** (`Alya ▾` for sign-in / sign-out).
+- **Bottom-Left Floating Pill:** Holds the **`Canvas`** anchor (back to Home), contextual view links (`Criteria` on Home, `Read · Fork` on Explore, `Edit · Hide unfinished` on Read, `Ideas` on Criteria), and the clickable **Account Profile** (`Alya ▾` for account info & sign-out via `/cdn-cgi/access/logout`).
 - **Bottom-Right Floating Pill:** Holds the primary creation action where relevant (**`+ New Idea`** on Home, **`+ Add Criterion`** on Criteria).
 - **Version Tag:** Subtle `v0.1.0` footer tag displayed quietly on every page.
 
-*(Note: A dedicated **Wiki** view is sidelined for this iteration and may be reintroduced later as a "see all pages" screen.)*
+*(Note: A dedicated **Wiki** view is sidelined for this iteration and may be reintroduced later as a "see all pages" screen. Authentication is handled at the edge by **Cloudflare Access** before any app view loads, so there is no in-app login screen.)*
 
 ---
 

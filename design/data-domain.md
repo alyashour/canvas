@@ -23,9 +23,14 @@ User ──┬──< IdeaPin >── Idea ──< IdeaPillar (6 fixed from RESE
 ## 2. Domain Entities & Rules
 
 ### Users, Pins & Activity
-- **`User`**: Collaborator profile (`name`, `avatar_initials`, `avatar_color`).
+- **`User`**: Closed set of 3 admin collaborators (`email`, `name`, `avatar_initials`, `avatar_color`, `is_active`).
 - **`IdeaPin`**: Per-user (`(user_id, idea_id)`). Pinning an idea only affects the current user's view.
 - **`IdeaActivity`**: Tracks `(idea_id, user_id, last_active_at)` so Home can display recent collaborator avatars.
+
+### Auth & Identity (Cloudflare Access)
+- **Edge Gate:** Public traffic enters through **Cloudflare Tunnel** (`cloudflared`) to an app server bound strictly to `127.0.0.1`, behind a **Cloudflare Access** policy allowing only the 3 admin emails.
+- **Request Verification:** Every route and API endpoint verifies the `Cf-Access-Jwt-Assertion` JWT signature and audience tag, extracts the authenticated `email`, and looks up an active row in `users` (`is_active = 1`). Missing/invalid JWTs or unknown/inactive emails fail closed (`401`/`403`).
+- **No Local Credentials:** SQLite stores no passwords or session tokens; `Sign out` redirects to Cloudflare's `/cdn-cgi/access/logout`.
 
 ### Ideas & Level 1 Pillars
 - **`Idea`**: Starts with a single-sentence `description`. `explored_at` is `NULL` while in `New` state and set when the idea enters `Explore`. `forked_from_idea_id` records parent lineage. `details_content` stores **Idea Details** (target buyer, key product decisions, diagrams).
@@ -54,9 +59,11 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE users (
   id TEXT PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL,
   avatar_initials TEXT NOT NULL,
   avatar_color TEXT NOT NULL,
+  is_active INTEGER NOT NULL DEFAULT 1,
   created_at INTEGER NOT NULL
 );
 
