@@ -30,8 +30,12 @@ export function BottomNav({
         <ProfileMenu user={user} />
       </div>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 mx-auto flex max-w-6xl items-end justify-between px-6">
-        {/* Bottom-Left Floating Frame */}
+      <div
+        className={`pointer-events-none fixed inset-x-0 bottom-5 z-40 mx-auto flex max-w-6xl items-end px-6 ${
+          rightAction ? "justify-between" : "justify-center"
+        }`}
+      >
+        {/* Bottom Floating Header */}
         <div className="pointer-events-auto relative flex h-[50px] items-center gap-3 rounded-[8px] border-[1.2px] border-[var(--ink)] bg-[var(--surface-white)] px-4 shadow-[0_2px_10px_rgba(27,36,30,0.06)]">
           <Link
             href="/"
@@ -57,7 +61,7 @@ export function BottomNav({
       </div>
 
       {/* Quiet Version Tag */}
-      <div className="pointer-events-none fixed bottom-2 left-1/2 z-30 -translate-x-1/2 font-mono-quiet text-[11px] text-[var(--muted)]">
+      <div className="pointer-events-none fixed right-6 bottom-1.5 z-30 font-mono-quiet text-[11px] leading-none text-[var(--muted)]">
         v0.1.0
       </div>
     </>
