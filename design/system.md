@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Canvas gives a group of friends the tools to create, explore, and read startup ideas. This document is the structured source of truth for product concepts, workflows, and data decisions. New details are integrated into the relevant section; unresolved choices stay marked as open rather than being guessed.
+Canvas gives a group of people the tools to create, explore, and read startup ideas. This document is the structured source of truth for product concepts, workflows, and data decisions. New details are integrated into the relevant section; unresolved choices stay marked as open rather than being guessed.
 
 ## Product scope
 
