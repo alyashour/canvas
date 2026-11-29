@@ -6,12 +6,14 @@ import { requireActiveUser } from "@/lib/auth";
 import { handleApiError, parseJsonBody } from "@/lib/api/helpers";
 
 const createAnnotationSchema = z.object({
+  id: z.string().min(1).optional(),
   targetType: z.enum(["idea_details", "idea_pillar", "research_topic"]),
   targetId: z.string().min(1),
   quote: z.string().max(1000).default(""),
   anchorFrom: z.number().int().nullable().optional(),
   anchorTo: z.number().int().nullable().optional(),
   note: z.string().trim().min(1).max(2000),
+  resolvedAt: z.number().int().nullable().optional(),
 });
 
 const patchAnnotationSchema = z.object({
@@ -27,15 +29,16 @@ export async function POST(req: Request) {
     if ("response" in parsed) return parsed.response;
 
     const sqlite = getSqlite();
-    const id = crypto.randomUUID();
+    const id = parsed.data.id ?? crypto.randomUUID();
     const now = Date.now();
+    const resolvedAt = parsed.data.resolvedAt ?? null;
 
     sqlite
       .prepare(
         `INSERT INTO annotations (
           id, target_type, target_id, quote, anchor_from, anchor_to,
           note, author_id, resolved_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         id,
@@ -46,6 +49,7 @@ export async function POST(req: Request) {
         parsed.data.anchorTo ?? null,
         parsed.data.note,
         user.id,
+        resolvedAt,
         now,
         now
       );
@@ -54,11 +58,16 @@ export async function POST(req: Request) {
       {
         annotation: {
           id,
-          ...parsed.data,
+          targetType: parsed.data.targetType,
+          targetId: parsed.data.targetId,
+          quote: parsed.data.quote,
+          anchorFrom: parsed.data.anchorFrom ?? null,
+          anchorTo: parsed.data.anchorTo ?? null,
+          note: parsed.data.note,
           authorId: user.id,
           authorName: user.name,
           authorInitials: user.avatarInitials,
-          resolvedAt: null,
+          resolvedAt,
           createdAt: now,
         },
       },

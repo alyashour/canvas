@@ -21,6 +21,7 @@ import { GripVertical, Plus } from "lucide-react";
 import { criteriaToMarkdown } from "@/lib/domain/markdown";
 import { BottomNav, type NavUser } from "./BottomNav";
 import { ShareActions } from "./ShareActions";
+import { UndoToast, useUndoStack } from "./UndoToast";
 
 export interface CriterionRow {
   id: string;
@@ -142,6 +143,14 @@ export function CriteriaClient({
   const [showAdd, setShowAdd] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
+  const {
+    pushUndo,
+    triggerUndo,
+    dismissToast,
+    activeEntry,
+    undoing,
+    setPaused,
+  } = useUndoStack();
 
   const sensors = useSensors(useSensor(PointerSensor));
 
@@ -166,19 +175,39 @@ export function CriteriaClient({
       computedOrder = 1000;
     }
 
+    const previousItems = items;
+    const movedItem = items[oldIndex];
     const updated = reordered.map((item, idx) =>
       idx === newIndex ? { ...item, sortOrder: computedOrder } : item
     );
     setItems(updated);
 
-    await fetch("/api/criteria", {
+    const res = await fetch("/api/criteria", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: String(active.id), sortOrder: computedOrder }),
     });
+    if (res.ok && movedItem) {
+      pushUndo({
+        label: "Criteria reordered",
+        undo: async () => {
+          const undoRes = await fetch("/api/criteria", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: movedItem.id,
+              sortOrder: movedItem.sortOrder,
+            }),
+          });
+          if (!undoRes.ok) return;
+          setItems(previousItems);
+        },
+      });
+    }
   }
 
   async function saveEdit(id: string, title: string, description: string) {
+    const previous = items.find((i) => i.id === id);
     const res = await fetch("/api/criteria", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -188,6 +217,26 @@ export function CriteriaClient({
     setItems((prev) =>
       prev.map((i) => (i.id === id ? { ...i, title, description } : i))
     );
+    if (previous) {
+      pushUndo({
+        label: "Criterion updated",
+        undo: async () => {
+          const undoRes = await fetch("/api/criteria", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: previous.id,
+              title: previous.title,
+              description: previous.description,
+            }),
+          });
+          if (!undoRes.ok) return;
+          setItems((prev) =>
+            prev.map((i) => (i.id === previous.id ? previous : i))
+          );
+        },
+      });
+    }
   }
 
   async function addCriterion(e: React.FormEvent) {
@@ -327,6 +376,13 @@ export function CriteriaClient({
             <span>Add Criterion</span>
           </button>
         }
+      />
+      <UndoToast
+        entry={activeEntry}
+        undoing={undoing}
+        onUndo={() => void triggerUndo()}
+        onDismiss={dismissToast}
+        onPauseChange={setPaused}
       />
     </div>
   );

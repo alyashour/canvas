@@ -38,6 +38,7 @@ export const ideas = sqliteTable(
       .references(() => users.id),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
+    deletedAt: integer("deleted_at"),
   },
   (t) => [
     index("idx_ideas_updated_at").on(t.updatedAt),

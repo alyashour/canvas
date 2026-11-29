@@ -58,8 +58,8 @@ export function loadIdeaWorkspace(
       `SELECT i.id, i.description, i.forked_from_idea_id, p.description AS forked_from_description,
               i.details_content, i.explored_at, i.created_at, i.updated_at
        FROM ideas i
-       LEFT JOIN ideas p ON p.id = i.forked_from_idea_id
-       WHERE i.id = ?`
+       LEFT JOIN ideas p ON p.id = i.forked_from_idea_id AND p.deleted_at IS NULL
+       WHERE i.id = ? AND i.deleted_at IS NULL`
     )
     .get(ideaId) as
     | {
@@ -124,9 +124,11 @@ export function loadIdeaWorkspace(
 
   const linkedCounts = sqlite
     .prepare(
-      `SELECT topic_id, COUNT(DISTINCT idea_id) AS cnt
-       FROM idea_placements
-       GROUP BY topic_id`
+      `SELECT ip.topic_id, COUNT(DISTINCT ip.idea_id) AS cnt
+       FROM idea_placements ip
+       JOIN ideas i ON i.id = ip.idea_id
+       WHERE i.deleted_at IS NULL
+       GROUP BY ip.topic_id`
     )
     .all() as Array<{ topic_id: string; cnt: number }>;
   const linkedCountByTopic = new Map(linkedCounts.map((c) => [c.topic_id, c.cnt]));

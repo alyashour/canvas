@@ -19,6 +19,7 @@ export async function GET(req: Request) {
       .prepare(
         `SELECT id, description, forked_from_idea_id, explored_at, created_at, updated_at
          FROM ideas
+         WHERE deleted_at IS NULL
          ORDER BY updated_at DESC`
       )
       .all() as Array<{

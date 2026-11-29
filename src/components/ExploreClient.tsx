@@ -16,6 +16,7 @@ import { SegmentedProgressBar } from "./SegmentedProgressBar";
 import { StatusSelector } from "./StatusSelector";
 import { CanvasEditor } from "./CanvasEditor";
 import { InkThreadScroller } from "./InkThreadScroller";
+import { UndoToast, useUndoStack } from "./UndoToast";
 
 type SelectedNode =
   | { kind: "details" }
@@ -107,6 +108,14 @@ export function ExploreClient({
   const [showFork, setShowFork] = useState(false);
   const [forkDesc, setForkDesc] = useState("");
   const [forking, setForking] = useState(false);
+  const {
+    pushUndo,
+    triggerUndo,
+    dismissToast,
+    activeEntry,
+    undoing,
+    setPaused,
+  } = useUndoStack();
 
   const reloadIdea = useCallback(async () => {
     const res = await fetch(`/api/ideas/${idea.id}`);
@@ -158,11 +167,39 @@ export function ExploreClient({
   }
 
   async function unlinkTopic(topicId: string) {
-    await fetch(`/api/ideas/${idea.id}/topics/${topicId}`, {
+    const res = await fetch(`/api/ideas/${idea.id}/topics/${topicId}`, {
       method: "DELETE",
     });
+    if (!res.ok) return;
+    const { deletedPlacements } = (await res.json()) as {
+      deletedPlacements?: Array<{
+        pillarId: string;
+        topicId: string;
+        sortOrder: number;
+      }>;
+    };
     setSelected({ kind: "details" });
     await reloadIdea();
+
+    if (deletedPlacements && deletedPlacements.length > 0) {
+      pushUndo({
+        label: "Topic unlinked",
+        undo: async () => {
+          for (const placement of deletedPlacements) {
+            await fetch(`/api/ideas/${idea.id}/topics`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                pillarId: placement.pillarId,
+                existingTopicId: placement.topicId,
+                sortOrder: placement.sortOrder,
+              }),
+            });
+          }
+          await reloadIdea();
+        },
+      });
+    }
   }
 
   async function handleAttachTopic(e: React.FormEvent) {
@@ -248,6 +285,7 @@ export function ExploreClient({
   }
 
   async function handleAnnotationDeleted(id: string) {
+    const removed = idea.annotations.find((a) => a.id === id);
     const res = await fetch(`/api/annotations?id=${id}`, { method: "DELETE" });
     if (!res.ok) {
       throw new Error("Failed to delete annotation");
@@ -256,6 +294,38 @@ export function ExploreClient({
       ...prev,
       annotations: prev.annotations.filter((a) => a.id !== id),
     }));
+
+    if (removed) {
+      pushUndo({
+        label: "Note deleted",
+        undo: async () => {
+          const restoreRes = await fetch("/api/annotations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: removed.id,
+              targetType: removed.targetType,
+              targetId: removed.targetId,
+              quote: removed.quote,
+              anchorFrom: removed.anchorFrom,
+              anchorTo: removed.anchorTo,
+              note: removed.note,
+              resolvedAt: removed.resolvedAt,
+            }),
+          });
+          if (!restoreRes.ok) return;
+          const { annotation } = (await restoreRes.json()) as {
+            annotation: AnnotationItem;
+          };
+          setIdea((prev) => ({
+            ...prev,
+            annotations: prev.annotations.some((a) => a.id === annotation.id)
+              ? prev.annotations
+              : [...prev.annotations, annotation],
+          }));
+        },
+      });
+    }
   }
 
   const passedCount = idea.criteria.filter((c) => c.result === "pass").length;
@@ -819,6 +889,13 @@ export function ExploreClient({
             </button>
           </>
         }
+      />
+      <UndoToast
+        entry={activeEntry}
+        undoing={undoing}
+        onUndo={() => void triggerUndo()}
+        onDismiss={dismissToast}
+        onPauseChange={setPaused}
       />
     </div>
   );

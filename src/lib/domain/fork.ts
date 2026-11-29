@@ -32,7 +32,7 @@ export function forkIdea(
 
   const runFork = sqlite.transaction(() => {
     const source = sqlite
-      .prepare(`SELECT id, details_content FROM ideas WHERE id = ?`)
+      .prepare(`SELECT id, details_content FROM ideas WHERE id = ? AND deleted_at IS NULL`)
       .get(sourceIdeaId) as
       | { id: string; details_content: string }
       | undefined;

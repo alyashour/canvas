@@ -12,7 +12,9 @@ export async function POST(
     const { id } = await context.params;
     const sqlite = getSqlite();
 
-    const exists = sqlite.prepare(`SELECT id FROM ideas WHERE id = ?`).get(id);
+    const exists = sqlite
+      .prepare(`SELECT id FROM ideas WHERE id = ? AND deleted_at IS NULL`)
+      .get(id);
     if (!exists) {
       return NextResponse.json({ error: "Idea not found" }, { status: 404 });
     }

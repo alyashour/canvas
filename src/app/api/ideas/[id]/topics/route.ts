@@ -16,6 +16,7 @@ const attachTopicSchema = z.object({
   parentTopicId: z.string().optional(),
   existingTopicId: z.string().optional(),
   title: z.string().trim().min(1).max(200).optional(),
+  sortOrder: z.number().optional(),
 });
 
 export async function GET(req: Request) {
@@ -43,7 +44,8 @@ export async function POST(
     const parsed = await parseJsonBody(req, attachTopicSchema);
     if ("response" in parsed) return parsed.response;
 
-    const { pillarId, parentTopicId, existingTopicId, title } = parsed.data;
+    const { pillarId, parentTopicId, existingTopicId, title, sortOrder } =
+      parsed.data;
     if (!pillarId && !parentTopicId) {
       return NextResponse.json(
         { error: "Either pillarId or parentTopicId is required" },
@@ -78,6 +80,7 @@ export async function POST(
         addTopicEdge(sqlite, parentTopicId, topicId);
       } else if (pillarId) {
         const nextOrder =
+          sortOrder ??
           (
             sqlite
               .prepare(
@@ -85,7 +88,8 @@ export async function POST(
                  FROM idea_placements WHERE idea_id = ? AND pillar_id = ?`
               )
               .get(id, pillarId) as { next_order: number }
-          ).next_order ?? 1000;
+          ).next_order ??
+          1000;
 
         sqlite
           .prepare(

@@ -10,6 +10,7 @@ import {
   VectorContextMenu,
   type ContextMenuItem,
 } from "./VectorContextMenu";
+import { UndoToast, useUndoStack } from "./UndoToast";
 
 export interface HomeIdeaItem {
   id: string;
@@ -64,6 +65,14 @@ export function HomeClient({
     y: number;
     idea: HomeIdeaItem;
   } | null>(null);
+  const {
+    pushUndo,
+    triggerUndo,
+    dismissToast,
+    activeEntry,
+    undoing,
+    setPaused,
+  } = useUndoStack();
 
   const counts = {
     all: ideas.length,
@@ -86,12 +95,47 @@ export function HomeClient({
     setIdeas((prev) =>
       prev.map((i) => (i.id === ideaId ? { ...i, isPinned } : i))
     );
+    pushUndo({
+      label: isPinned ? "Idea pinned" : "Idea unpinned",
+      undo: async () => {
+        const undoRes = await fetch(`/api/ideas/${ideaId}/pin`, {
+          method: "POST",
+        });
+        if (!undoRes.ok) return;
+        const { isPinned: reverted } = (await undoRes.json()) as {
+          isPinned: boolean;
+        };
+        setIdeas((prev) =>
+          prev.map((i) => (i.id === ideaId ? { ...i, isPinned: reverted } : i))
+        );
+      },
+    });
   }
 
   async function deleteIdea(ideaId: string) {
+    const index = ideas.findIndex((i) => i.id === ideaId);
+    const deletedIdea = index >= 0 ? ideas[index] : undefined;
     const res = await fetch(`/api/ideas/${ideaId}`, { method: "DELETE" });
     if (!res.ok) return;
     setIdeas((prev) => prev.filter((i) => i.id !== ideaId));
+
+    if (deletedIdea) {
+      pushUndo({
+        label: "Idea deleted",
+        undo: async () => {
+          const restoreRes = await fetch(`/api/ideas/${ideaId}/restore`, {
+            method: "POST",
+          });
+          if (!restoreRes.ok) return;
+          setIdeas((prev) => {
+            if (prev.some((i) => i.id === deletedIdea.id)) return prev;
+            const next = [...prev];
+            next.splice(Math.min(index, next.length), 0, deletedIdea);
+            return next;
+          });
+        },
+      });
+    }
   }
 
   async function createIdea(e: React.FormEvent) {
@@ -319,6 +363,14 @@ export function HomeClient({
           onClose={() => setCtxMenu(null)}
         />
       )}
+
+      <UndoToast
+        entry={activeEntry}
+        undoing={undoing}
+        onUndo={() => void triggerUndo()}
+        onDismiss={dismissToast}
+        onPauseChange={setPaused}
+      />
 
       <BottomNav
         user={user}

@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS ideas (
   created_by TEXT NOT NULL REFERENCES users(id),
   updated_by TEXT NOT NULL REFERENCES users(id),
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  deleted_at INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS idea_pins (
@@ -143,6 +144,12 @@ export function createSqliteInstance(dbPath: string) {
   }
   const sqlite = new Database(dbPath);
   sqlite.exec(SCHEMA_SQL);
+  const ideaCols = sqlite
+    .prepare(`PRAGMA table_info(ideas)`)
+    .all() as Array<{ name: string }>;
+  if (!ideaCols.some((c) => c.name === "deleted_at")) {
+    sqlite.exec(`ALTER TABLE ideas ADD COLUMN deleted_at INTEGER`);
+  }
   return sqlite;
 }
 

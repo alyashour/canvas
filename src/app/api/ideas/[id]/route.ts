@@ -45,7 +45,7 @@ export async function PATCH(
 
     const sqlite = getSqlite();
     const existing = sqlite
-      .prepare(`SELECT id FROM ideas WHERE id = ?`)
+      .prepare(`SELECT id FROM ideas WHERE id = ? AND deleted_at IS NULL`)
       .get(id);
     if (!existing) {
       return NextResponse.json({ error: "Idea not found" }, { status: 404 });
@@ -80,7 +80,9 @@ export async function DELETE(
     await requireActiveUser(req.headers);
     const { id } = await context.params;
     const sqlite = getSqlite();
-    const res = sqlite.prepare(`DELETE FROM ideas WHERE id = ?`).run(id);
+    const res = sqlite
+      .prepare(`UPDATE ideas SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL`)
+      .run(Date.now(), id);
     if (res.changes === 0) {
       return NextResponse.json({ error: "Idea not found" }, { status: 404 });
     }

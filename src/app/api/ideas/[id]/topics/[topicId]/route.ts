@@ -73,16 +73,27 @@ export async function DELETE(
     const { id, topicId } = await context.params;
     const sqlite = getSqlite();
 
-    sqlite.transaction(() => {
+    const deletedPlacements = sqlite.transaction(() => {
+      const placements = sqlite
+        .prepare(
+          `SELECT pillar_id AS pillarId, topic_id AS topicId, sort_order AS sortOrder
+           FROM idea_placements WHERE idea_id = ? AND topic_id = ?`
+        )
+        .all(id, topicId) as Array<{
+        pillarId: string;
+        topicId: string;
+        sortOrder: number;
+      }>;
       sqlite
         .prepare(
           `DELETE FROM idea_placements WHERE idea_id = ? AND topic_id = ?`
         )
         .run(id, topicId);
       touchIdeaActivity(sqlite, id, user.id);
+      return placements;
     })();
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, deletedPlacements });
   } catch (err) {
     return handleApiError(err);
   }
