@@ -3,10 +3,10 @@ import { createSqliteInstance } from "@/db/client";
 import { computeAvatarInitials, updateUserProfile } from "@/lib/domain/profile";
 
 describe("profile domain", () => {
-  it("computes avatar initials from single and multi-word names", () => {
+  it("computes avatar initials from the first two letters of the name", () => {
     expect(computeAvatarInitials("Alya")).toBe("AL");
-    expect(computeAvatarInitials("Alya Chen")).toBe("AC");
-    expect(computeAvatarInitials("  Sam   Lee  Parker ")).toBe("SP");
+    expect(computeAvatarInitials("Alya Chen")).toBe("AL");
+    expect(computeAvatarInitials("  Sam   Lee  Parker ")).toBe("SA");
     expect(computeAvatarInitials("X")).toBe("X");
   });
 
@@ -26,8 +26,9 @@ describe("profile domain", () => {
       id: "u1",
       email: "alya@example.com",
       name: "Alya   Chen",
-      avatarInitials: "AC",
+      avatarInitials: "AL",
       avatarColor: "#1F6E58",
+      hasPassword: false,
       createdAt: now,
     });
 
@@ -37,10 +38,10 @@ describe("profile domain", () => {
 
     expect(row.email).toBe("alya@example.com");
     expect(row.name).toBe("Alya   Chen");
-    expect(row.avatar_initials).toBe("AC");
+    expect(row.avatar_initials).toBe("AL");
   });
 
-  it("rejects empty or whitespace-only names", () => {
+  it("rejects names with 2 or fewer characters", () => {
     const sqlite = createSqliteInstance(":memory:");
     const now = Date.now();
     sqlite
@@ -51,11 +52,14 @@ describe("profile domain", () => {
       .run(now);
 
     expect(() => updateUserProfile(sqlite, "u1", "   ")).toThrow(
-      "Name is required"
+      "Name must be more than 2 characters"
+    );
+    expect(() => updateUserProfile(sqlite, "u1", "Al")).toThrow(
+      "Name must be more than 2 characters"
     );
   });
 
-  it("updates avatar initials and avatar color while preserving created_at", () => {
+  it("derives avatar initials and updates avatar color while preserving created_at", () => {
     const sqlite = createSqliteInstance(":memory:");
     const createdAt = 1700000000000;
     sqlite
@@ -67,7 +71,6 @@ describe("profile domain", () => {
 
     const updated = updateUserProfile(sqlite, "u1", {
       name: "Jane Smith",
-      avatarInitials: "js",
       avatarColor: "#3b5b78",
     });
 
@@ -75,13 +78,14 @@ describe("profile domain", () => {
       id: "u1",
       email: "user@example.com",
       name: "Jane Smith",
-      avatarInitials: "JS",
+      avatarInitials: "JA",
       avatarColor: "#3B5B78",
+      hasPassword: false,
       createdAt,
     });
   });
 
-  it("rejects invalid avatar initials or hex colors", () => {
+  it("rejects invalid hex colors", () => {
     const sqlite = createSqliteInstance(":memory:");
     const now = Date.now();
     sqlite
@@ -90,10 +94,6 @@ describe("profile domain", () => {
          VALUES ('u1', 'user@example.com', 'Jane Doe', 'JD', '#1F6E58', 1, ?)`
       )
       .run(now);
-
-    expect(() =>
-      updateUserProfile(sqlite, "u1", { avatarInitials: "ABC" })
-    ).toThrow("Avatar initials must be 1 or 2 characters");
 
     expect(() =>
       updateUserProfile(sqlite, "u1", { avatarColor: "red" })

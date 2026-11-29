@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getOptionalActiveUser } from "@/lib/auth";
 import { getEnabledProviders, sanitizeNextPath } from "@/lib/oauth";
-import { DevLoginForm } from "@/components/DevLoginForm";
+import { PasswordLoginForm } from "@/components/PasswordLoginForm";
 
 export const dynamic = "force-dynamic";
 
@@ -63,8 +63,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   const providers = getEnabledProviders();
-  const isDev = process.env.NODE_ENV === "development";
-  const devDefaultEmail = process.env.DEV_USER_EMAIL ?? "";
   const errorMessage = params.error ? ERROR_MESSAGES[params.error] : undefined;
   const nextQuery = `?next=${encodeURIComponent(nextPath)}`;
 
@@ -89,37 +87,39 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </div>
         )}
 
-        <div className="space-y-3">
-          {providers.google && (
-            <a
-              href={`/api/auth/login/google${nextQuery}`}
-              className="flex w-full items-center justify-center gap-3 rounded-[6px] border-[1.2px] border-[var(--ink)] bg-[var(--surface-white)] px-4 py-2.5 text-[14px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--linen-elevated)]"
-            >
-              <GoogleMark />
-              <span>Continue with Google</span>
-            </a>
-          )}
+        {(providers.google || providers.github) && (
+          <div className="space-y-3">
+            {providers.google && (
+              <a
+                href={`/api/auth/login/google${nextQuery}`}
+                className="flex w-full items-center justify-center gap-3 rounded-[6px] border-[1.2px] border-[var(--ink)] bg-[var(--surface-white)] px-4 py-2.5 text-[14px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--linen-elevated)]"
+              >
+                <GoogleMark />
+                <span>Continue with Google</span>
+              </a>
+            )}
 
-          {providers.github && (
-            <a
-              href={`/api/auth/login/github${nextQuery}`}
-              className="flex w-full items-center justify-center gap-3 rounded-[6px] border-[1.2px] border-[var(--ink)] bg-[var(--surface-white)] px-4 py-2.5 text-[14px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--linen-elevated)]"
-            >
-              <GitHubMark />
-              <span>Continue with GitHub</span>
-            </a>
-          )}
-
-          {!providers.google && !providers.github && !isDev && (
-            <p className="text-[14px] text-[var(--slate)]">
-              No sign-in providers are configured.
-            </p>
-          )}
-        </div>
-
-        {isDev && (
-          <DevLoginForm defaultEmail={devDefaultEmail} nextPath={nextPath} />
+            {providers.github && (
+              <a
+                href={`/api/auth/login/github${nextQuery}`}
+                className="flex w-full items-center justify-center gap-3 rounded-[6px] border-[1.2px] border-[var(--ink)] bg-[var(--surface-white)] px-4 py-2.5 text-[14px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--linen-elevated)]"
+              >
+                <GitHubMark />
+                <span>Continue with GitHub</span>
+              </a>
+            )}
+          </div>
         )}
+
+        {(providers.google || providers.github) && (
+          <div className="flex items-center gap-3 text-[12px] text-[var(--muted)]">
+            <span className="h-px flex-1 bg-[var(--hairline)]" />
+            <span>or</span>
+            <span className="h-px flex-1 bg-[var(--hairline)]" />
+          </div>
+        )}
+
+        <PasswordLoginForm nextPath={nextPath} />
       </div>
     </main>
   );

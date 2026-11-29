@@ -15,6 +15,7 @@ import {
   sanitizeNextPath,
   verifyOAuthStateToken,
 } from "@/lib/oauth";
+import { hashPassword, verifyPassword } from "@/lib/password";
 
 describe("auth guard", () => {
   const originalSecret = process.env.AUTH_SECRET;
@@ -149,5 +150,26 @@ describe("auth guard", () => {
       },
     });
     expect(resolvePublicOrigin(req)).toBe("https://canvas.example");
+  });
+
+  it("hashes and verifies passwords with scrypt and tracks hasPassword", async () => {
+    const hash = await hashPassword("correct-horse-battery");
+    expect(hash.startsWith("scrypt$")).toBe(true);
+    expect(await verifyPassword("correct-horse-battery", hash)).toBe(true);
+    expect(await verifyPassword("wrong-password", hash)).toBe(false);
+    await expect(hashPassword("short")).rejects.toThrow();
+
+    const sqlite = createSqliteInstance(":memory:");
+    const now = Date.now();
+    sqlite
+      .prepare(
+        `INSERT INTO users (id, email, name, avatar_initials, avatar_color, password_hash, is_active, created_at)
+         VALUES ('u1', 'withpass@example.com', 'With Pass', 'WP', '#1F6E58', ?, 1, ?),
+                ('u2', 'nopass@example.com', 'No Pass', 'NP', '#1F6E58', NULL, 1, ?)`
+      )
+      .run(hash, now, now);
+
+    expect(resolveActiveUser(sqlite, "withpass@example.com").hasPassword).toBe(true);
+    expect(resolveActiveUser(sqlite, "nopass@example.com").hasPassword).toBe(false);
   });
 });

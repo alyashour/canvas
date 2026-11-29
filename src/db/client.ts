@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT NOT NULL,
   avatar_initials TEXT NOT NULL,
   avatar_color TEXT NOT NULL,
+  password_hash TEXT,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at INTEGER NOT NULL
 );
@@ -149,6 +150,12 @@ export function createSqliteInstance(dbPath: string) {
     .all() as Array<{ name: string }>;
   if (!ideaCols.some((c) => c.name === "deleted_at")) {
     sqlite.exec(`ALTER TABLE ideas ADD COLUMN deleted_at INTEGER`);
+  }
+  const userCols = sqlite
+    .prepare(`PRAGMA table_info(users)`)
+    .all() as Array<{ name: string }>;
+  if (!userCols.some((c) => c.name === "password_hash")) {
+    sqlite.exec(`ALTER TABLE users ADD COLUMN password_hash TEXT`);
   }
   return sqlite;
 }

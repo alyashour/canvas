@@ -2,20 +2,16 @@ import type Database from "better-sqlite3";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 /**
- * Derives 1–2 uppercase avatar initials from a user's display name.
+ * Derives 2 uppercase avatar initials from the first two letters of a user's display name.
  */
 export function computeAvatarInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase();
-  }
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  const letters = name.trim().replace(/\s+/g, "");
+  if (!letters) return "?";
+  return letters.slice(0, 2).toUpperCase();
 }
 
 export interface UpdateUserProfileInput {
   name?: string;
-  avatarInitials?: string;
   avatarColor?: string;
 }
 
@@ -32,7 +28,7 @@ export function updateUserProfile(
 ): AuthenticatedUser {
   const existing = sqlite
     .prepare(
-      `SELECT id, email, name, avatar_initials, avatar_color, created_at
+      `SELECT id, email, name, avatar_initials, avatar_color, password_hash, created_at
        FROM users
        WHERE id = ? AND is_active = 1
        LIMIT 1`
@@ -44,6 +40,7 @@ export function updateUserProfile(
         name: string;
         avatar_initials: string;
         avatar_color: string;
+        password_hash: string | null;
         created_at: number;
       }
     | undefined;
@@ -57,20 +54,14 @@ export function updateUserProfile(
 
   const name =
     opts.name !== undefined ? opts.name.trim() : existing.name;
-  if (!name) {
-    throw new Error("Name is required");
+  if (name.length <= 2) {
+    throw new Error("Name must be more than 2 characters");
   }
 
-  let avatarInitials = existing.avatar_initials;
-  if (opts.avatarInitials !== undefined) {
-    const cleaned = opts.avatarInitials.trim().replace(/\s+/g, "").toUpperCase();
-    if (cleaned.length < 1 || cleaned.length > 2) {
-      throw new Error("Avatar initials must be 1 or 2 characters");
-    }
-    avatarInitials = cleaned;
-  } else if (typeof input === "string") {
-    avatarInitials = computeAvatarInitials(name);
-  }
+  const avatarInitials =
+    opts.name !== undefined
+      ? computeAvatarInitials(name)
+      : existing.avatar_initials;
 
   let avatarColor = existing.avatar_color;
   if (opts.avatarColor !== undefined) {
@@ -95,6 +86,7 @@ export function updateUserProfile(
     name,
     avatarInitials,
     avatarColor,
+    hasPassword: Boolean(existing.password_hash),
     createdAt: existing.created_at,
   };
 }

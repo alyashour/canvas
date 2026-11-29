@@ -18,6 +18,7 @@ export const users = sqliteTable("users", {
   name: text("name").notNull(),
   avatarInitials: text("avatar_initials").notNull(),
   avatarColor: text("avatar_color").notNull(),
+  passwordHash: text("password_hash"),
   isActive: integer("is_active").notNull().default(1),
   createdAt: integer("created_at").notNull(),
 });

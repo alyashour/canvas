@@ -10,14 +10,8 @@ const updateProfileSchema = z
     name: z
       .string()
       .trim()
-      .min(1, "Name is required")
+      .min(3, "Name must be more than 2 characters")
       .max(100, "Name must be 100 characters or less")
-      .optional(),
-    avatarInitials: z
-      .string()
-      .trim()
-      .min(1, "Avatar initials are required")
-      .max(2, "Avatar initials must be 1 or 2 characters")
       .optional(),
     avatarColor: z
       .string()
@@ -26,10 +20,7 @@ const updateProfileSchema = z
       .optional(),
   })
   .refine(
-    (data) =>
-      data.name !== undefined ||
-      data.avatarInitials !== undefined ||
-      data.avatarColor !== undefined,
+    (data) => data.name !== undefined || data.avatarColor !== undefined,
     { message: "At least one profile field is required" }
   );
 
