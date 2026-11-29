@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canvas — Editorial Vector System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --linen: #F6F5F0;
+      --linen-elevated: #FAF9F5;
+      --sidebar: #EFEFE9;
+      --surface-white: #FFFFFF;
+      --ink: #1B241E;
+      --prose: #2B362F;
+      --slate: #5E6B62;
+      --muted: #829086;
+      --hairline: #DFE2DC;
+      --hairline-strong: #C6CCC2;
+      --emerald: #1F6E58;
+      --emerald-hover: #185947;
+      --mint: #E3F0EC;
+      --mint-highlight: #CFE8DF;
+      --rust: #A23B35;
+      --rust-bg: #F7E7E6;
+
+      --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --ease-snap: cubic-bezier(0.2, 0, 0, 1);
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --dur-snap: 140ms;
+      --dur-spring: 320ms;
+    }
+
+    ::selection {
+      background: var(--mint-highlight);
+      color: var(--emerald);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--linen);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: 52px 32px 136px;
+      background-color: var(--linen);
+    }
+
+    .board-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 76px;
+    }
+
+    /* =========================================================
+       ASYMMETRIC BROADSHEET MASTHEAD
+       ========================================================= */
+    .broadsheet-masthead {
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--hairline-strong);
+      padding: 32px 0 28px;
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 40px;
+      align-items: end;
+    }
+    @media (max-width: 820px) { .broadsheet-masthead { grid-template-columns: 1fr; gap: 20px; } }
+
+    .masthead-left { display: flex; flex-direction: column; gap: 12px; }
+    .masthead-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate); }
+
+    h1.board-title {
+      font-family: var(--font-serif);
+      font-size: clamp(40px, 5vw, 58px);
+      font-weight: 400;
+      line-height: 1.02;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+    h1.board-title em { font-style: italic; color: var(--emerald); }
+
+    .masthead-epigraph {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 18px;
+      line-height: 1.52;
+      color: var(--prose);
+      border-left: 1.5px solid var(--emerald);
+      padding-left: 18px;
+    }
+    .masthead-epigraph span {
+      display: block;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-style: normal;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* =========================================================
+       ESSAY SECTION HEADERS
+       ========================================================= */
+    .section { display: flex; flex-direction: column; gap: 22px; scroll-margin-top: 36px; }
+
+    .essay-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 20px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--hairline);
+      padding-bottom: 12px;
+    }
+    .essay-title { font-family: var(--font-serif); font-size: 29px; font-weight: 400; letter-spacing: -0.015em; color: var(--ink); }
+    .essay-desc { font-family: var(--font-serif); font-size: 15px; color: var(--slate); max-width: 480px; line-height: 1.5; }
+
+    .frame {
+      background: var(--linen-elevated);
+      border: 1.2px solid var(--ink);
+      border-radius: 8px;
+      padding: 24px;
+    }
+    .frame.hairline {
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface-white);
+    }
+
+    .btn-editorial {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 6px 12px;
+      border: 1px solid var(--ink);
+      border-radius: 6px;
+      background: var(--linen);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background var(--dur-snap) ease, color var(--dur-snap) ease, transform 180ms var(--ease-bounce);
+    }
+    .btn-editorial:hover { background: var(--ink); color: var(--linen); }
+    .btn-editorial:active { transform: scale(0.96); }
+
+    /* Prose Personality & Green Mark Highlight */
+    .prose-lead {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      margin-right: 8px;
+    }
+
+    .brief-p {
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      line-height: 1.72;
+      letter-spacing: -0.005em;
+      color: var(--prose);
+      margin-bottom: 14px;
+    }
+
+    mark.green-highlight {
+      background: var(--mint-highlight);
+      color: var(--emerald);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    /* =========================================================
+       SECTION 1: ON SURFACE & INK
+       ========================================================= */
+    .tokens-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { .tokens-grid { grid-template-columns: 1fr; } }
+    .swatch-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 560px) { .swatch-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .swatch {
+      border: 1px solid var(--hairline-strong);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--surface-white);
+      cursor: pointer;
+      transition: transform var(--dur-snap) var(--ease-spring), border-color var(--dur-snap) ease;
+    }
+    .swatch:hover { transform: translateY(-2px); border-color: var(--ink); }
+    .swatch-color { height: 44px; border-bottom: 1px solid var(--hairline); }
+    .swatch-info { padding: 8px 10px; }
+    .swatch-name { font-size: 11.5px; font-weight: 600; color: var(--ink); }
+    .swatch-hex { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+    .type-specimen { display: flex; flex-direction: column; gap: 16px; }
+    .type-row { padding-bottom: 12px; border-bottom: 1px solid var(--hairline); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .type-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .type-tag { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+
+    /* =========================================================
+       SECTION 2: V2 SLIM SCROLLER WITH HEAVY DAMPED PHYSICS
+       ========================================================= */
+    .reader-frame {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      border: 1.2px solid var(--ink);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--linen-elevated);
+      height: 400px;
+    }
+    @media (max-width: 740px) { .reader-frame { grid-template-columns: 1fr; } .reader-toc { display: none; } }
+
+    .reader-toc {
+      background: var(--sidebar);
+      border-right: 1px solid var(--hairline-strong);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toc-link {
+      font-size: 13px;
+      color: var(--slate);
+      padding: 6px 10px;
+      border-left: 1.5px solid transparent;
+      cursor: pointer;
+      transition: color var(--dur-snap) ease, border-color var(--dur-snap) ease;
+    }
+    .toc-link:hover { color: var(--ink); }
+    .toc-link.active { color: var(--ink); font-weight: 600; border-left-color: var(--emerald); }
+
+    .reader-viewport-wrap { position: relative; height: 100%; overflow: hidden; }
+    .reader-viewport {
+      height: 100%;
+      overflow-y: auto;
+      padding: 34px 56px 48px 42px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .reader-viewport::-webkit-scrollbar { display: none; }
+
+    .brief-block { margin-bottom: 30px; padding-bottom: 24px; border-bottom: 1px solid var(--hairline); }
+    .brief-block:last-child { border-bottom: none; margin-bottom: 0; }
+    .brief-h3 { font-family: var(--font-serif); font-size: 23px; font-weight: 400; color: var(--ink); margin-bottom: 12px; }
+
+    .ink-thread-rail {
+      position: absolute;
+      top: 24px;
+      right: 18px;
+      bottom: 24px;
+      width: 18px;
+      display: flex;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .ink-thread-track { position: relative; width: 1px; height: 100%; background: var(--hairline-strong); }
+    .ink-thread-line { position: absolute; top: 0; left: -0.5px; width: 2px; height: 0%; background: var(--emerald); pointer-events: none; }
+    .ink-thread-node {
+      position: absolute;
+      left: 50%;
+      top: 0%;
+      width: 7px;
+      height: 7px;
+      background: var(--linen);
+      border: 1.5px solid var(--ink);
+      transform: translate(-50%, -50%) rotate(45deg);
+      cursor: grab;
+      transition: transform var(--dur-snap) var(--ease-spring), border-color var(--dur-snap) ease, background var(--dur-snap) ease;
+    }
+    .ink-thread-rail:hover .ink-thread-node,
+    .ink-thread-rail.dragging .ink-thread-node {
+      transform: translate(-50%, -50%) rotate(45deg) scale(1.35);
+      border-color: var(--emerald);
+      background: var(--mint);
+    }
+    .ink-thread-rail.dragging .ink-thread-node { cursor: grabbing; }
+
+    /* =========================================================
+       SECTION 3: RIGHT-CLICK CONTEXT MENU
+       ========================================================= */
+    .context-arena { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 740px) { .context-arena { grid-template-columns: 1fr; } }
+
+    .ctx-surface {
+      padding: 22px 24px;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 8px;
+      background: var(--surface-white);
+      cursor: context-menu;
+      transition: border-color var(--dur-snap) ease, transform var(--dur-spring) var(--ease-spring);
+    }
+    .ctx-surface:hover { border-color: var(--ink); transform: translateY(-2px); }
+    .ctx-surface-kicker { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate); margin-bottom: 8px; }
+    .ctx-surface-title { font-family: var(--font-serif); font-size: 21px; line-height: 1.32; color: var(--ink); margin-bottom: 14px; }
+    .ctx-surface-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+
+    .canvas-context-menu {
+      position: fixed;
+      z-index: 1000;
+      width: 236px;
+      background: rgba(250, 249, 245, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.2px solid var(--ink);
+      border-radius: 8px;
+      padding: 6px;
+      box-shadow: 0 14px 34px rgba(27, 36, 30, 0.13);
+      transform-origin: top left;
+      opacity: 0;
+      transform: scale(0.95) translateY(-4px);
+      pointer-events: none;
+      transition: opacity 150ms var(--ease-spring), transform 180ms var(--ease-spring);
+    }
+    .canvas-context-menu.open { opacity: 1; transform: scale(1) translateY(0); pointer-events: auto; }
+    .ctx-header { padding: 6px 10px 8px; font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--slate); border-bottom: 1px solid var(--hairline); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .ctx-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 5px; font-size: 13px; color: var(--ink); cursor: pointer; transition: background var(--dur-snap) ease, color var(--dur-snap) ease; }
+    .ctx-item:hover { background: var(--mint); color: var(--emerald); }
+    .ctx-item.danger:hover { background: var(--rust-bg); color: var(--rust); }
+    .ctx-kbd { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+    .ctx-item:hover .ctx-kbd { color: inherit; }
+    .ctx-divider { height: 1px; background: var(--hairline); margin: 4px 6px; }
+
+    /* =========================================================
+       SECTION 4: VERTICAL SCROLL CARDS
+       ========================================================= */
+    .vscroll-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .vscroll-viewport {
+      height: 340px;
+      overflow-y: auto;
+      scroll-snap-type: y proximity;
+      scroll-behavior: smooth;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      scrollbar-width: none;
+    }
+    .vscroll-viewport::-webkit-scrollbar { display: none; }
+
+    .vscroll-card {
+      scroll-snap-align: start;
+      flex-shrink: 0;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 8px;
+      background: var(--surface-white);
+      padding: 24px 28px;
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 24px;
+      align-items: start;
+      opacity: 0.55;
+      transform: scale(0.985);
+      transition: opacity 320ms var(--ease-spring), transform 320ms var(--ease-spring), border-color 200ms ease;
+    }
+    @media (max-width: 720px) { .vscroll-card { grid-template-columns: 1fr; gap: 10px; } }
+    .vscroll-card.in-focus { opacity: 1; transform: scale(1); border-color: var(--ink); }
+    .vscroll-kicker { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate); margin-bottom: 6px; }
+    .vscroll-title { font-family: var(--font-serif); font-size: 22px; line-height: 1.25; font-weight: 400; color: var(--ink); }
+
+    /* =========================================================
+       SECTION 5: INK ANNOTATION (SLOWER & BOUNCY)
+       ========================================================= */
+    .ink-sentence {
+      cursor: pointer;
+      display: inline;
+      background-image: linear-gradient(var(--emerald), var(--emerald));
+      background-position: 0% 100%;
+      background-repeat: no-repeat;
+      background-size: 0% 2px;
+      transition: background-size 680ms var(--ease-bounce), background-color 420ms ease, color 240ms ease;
+      padding-bottom: 2px;
+      border-radius: 2px;
+    }
+    .ink-sentence:hover { color: var(--ink); }
+    .ink-sentence.annotated { background-size: 100% 2px; color: var(--ink); }
+    .ink-sentence.pulse { background-color: var(--mint-highlight); }
+
+    .margin-note-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 780px) { .margin-note-layout { grid-template-columns: 1fr; } }
+
+    .margin-note-box {
+      padding: 16px 18px;
+      border-left: 2px solid var(--emerald);
+      background: var(--linen);
+      font-family: var(--font-serif);
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--prose);
+      transform-origin: left center;
+      transition: transform 520ms var(--ease-bounce), background-color 460ms ease;
+    }
+    .margin-note-box.nudge {
+      transform: translateX(8px) scale(1.015);
+      background: var(--mint);
+    }
+
+    /* =========================================================
+       SECTION 6: TEXT EDITING & SAVE
+       ========================================================= */
+    .editor-box {
+      border: 1.2px solid var(--ink);
+      border-radius: 8px;
+      background: var(--surface-white);
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .editor-title-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: var(--font-serif);
+      font-size: 26px;
+      color: var(--ink);
+      border-bottom: 1px solid var(--hairline);
+      padding-bottom: 10px;
+    }
+
+    .editor-body-input {
+      width: 100%;
+      min-height: 130px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      background: transparent;
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      line-height: 1.72;
+      color: var(--prose);
+    }
+
+    .editor-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+      gap: 12px;
+    }
+
+    .editor-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .btn-save {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 7px 16px;
+      border: 1.2px solid var(--ink);
+      border-radius: 6px;
+      background: var(--emerald);
+      color: #FFFFFF;
+      cursor: pointer;
+      transition: transform 220ms var(--ease-bounce), background var(--dur-snap) ease;
+    }
+    .btn-save:hover { background: var(--emerald-hover); transform: translateY(-1px); }
+    .btn-save:active { transform: scale(0.96); }
+
+    /* =========================================================
+       SECTION 7: MOTION CURVES
+       ========================================================= */
+    .curve-list { display: flex; flex-direction: column; gap: 14px; }
+    .curve-row { display: flex; flex-direction: column; gap: 6px; }
+    .curve-label { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--slate); }
+    .curve-track { height: 8px; background: var(--sidebar); border: 1px solid var(--hairline-strong); border-radius: 4px; position: relative; overflow: hidden; }
+    .curve-puck { position: absolute; left: 2px; top: 1px; width: 28px; height: 4px; border-radius: 2px; background: var(--emerald); }
+    .curve-puck.go { left: calc(100% - 30px); }
+
+    /* =========================================================
+       FLOATING BOTTOM BAR
+       ========================================================= */
+    .floating-nav-left {
+      position: fixed;
+      bottom: 22px;
+      left: 24px;
+      z-index: 500;
+      height: 46px;
+      padding: 0 14px 0 18px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.2px solid var(--ink);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 8px 24px rgba(27, 36, 30, 0.08);
+    }
+    .nav-brand { font-family: var(--font-serif); font-size: 19px; font-weight: 500; color: var(--ink); text-decoration: none; }
+    .nav-sep { width: 1px; height: 20px; background: var(--hairline-strong); }
+    .nav-links { display: flex; align-items: center; gap: 6px; }
+    .nav-link { font-size: 13px; color: var(--slate); text-decoration: none; padding: 4px 8px; border-radius: 4px; transition: color var(--dur-snap) ease, background var(--dur-snap) ease; }
+    .nav-link:hover { color: var(--ink); background: var(--sidebar); }
+    .nav-link.active { color: var(--emerald); font-weight: 600; }
+
+    .floating-nav-right {
+      position: fixed;
+      bottom: 22px;
+      right: 24px;
+      z-index: 500;
+      height: 46px;
+      padding: 0 20px;
+      background: var(--emerald);
+      color: #FFFFFF;
+      border: 1.2px solid var(--ink);
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(31, 110, 88, 0.2);
+      transition: transform var(--dur-spring) var(--ease-spring), background var(--dur-snap) ease;
+    }
+    .floating-nav-right:hover { background: var(--emerald-hover); transform: translateY(-2px); }
+    @media (max-width: 760px) { .nav-links { display: none; } }
+
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      right: 24px;
+      z-index: 900;
+      background: var(--ink);
+      color: var(--linen);
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 200ms var(--ease-spring);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <div class="board-container">
+
+    <!-- ASYMMETRIC BROADSHEET MASTHEAD -->
+    <header class="broadsheet-masthead">
+      <div class="masthead-left">
+        <div class="masthead-kicker">Startup Research Notebook · Design System</div>
+        <h1 class="board-title">Canvas — <em>Editorial Vector</em></h1>
+      </div>
+      <div class="masthead-epigraph">
+        "A freeform idea surface that reads like an essay and responds like a drafting tool."
+        <span>Warm Linen · Pine Charcoal · Forest Emerald</span>
+      </div>
+    </header>
+
+    <!-- SECTION 1 -->
+    <section id="surface" class="section">
+      <div class="essay-head">
+        <h2 class="essay-title">On Surface and Ink.</h2>
+        <p class="essay-desc">Clean Warm Linen surface, green text selection, and editorial prose hierarchy.</p>
+      </div>
+
+      <div class="tokens-grid">
+        <div class="frame">
+          <div class="swatch-grid">
+            <div class="swatch" data-copy="#F6F5F0"><div class="swatch-color" style="background:#F6F5F0;"></div><div class="swatch-info"><div class="swatch-name">Warm Linen</div><div class="swatch-hex">#F6F5F0</div></div></div>
+            <div class="swatch" data-copy="#EFEFE9"><div class="swatch-color" style="background:#EFEFE9;"></div><div class="swatch-info"><div class="swatch-name">Drafting Grey</div><div class="swatch-hex">#EFEFE9</div></div></div>
+            <div class="swatch" data-copy="#1B241E"><div class="swatch-color" style="background:#1B241E;"></div><div class="swatch-info"><div class="swatch-name">Pine Charcoal</div><div class="swatch-hex">#1B241E</div></div></div>
+            <div class="swatch" data-copy="#1F6E58"><div class="swatch-color" style="background:#1F6E58;"></div><div class="swatch-info"><div class="swatch-name">Forest Emerald</div><div class="swatch-hex">#1F6E58</div></div></div>
+          </div>
+        </div>
+
+        <div class="frame hairline">
+          <div class="type-specimen">
+            <div class="type-row">
+              <span style="font-family:var(--font-serif);font-size:23px;">Newsreader Display &amp; Prose</span>
+              <span class="type-tag">Ideas · Notes</span>
+            </div>
+            <div class="type-row">
+              <span style="font-family:var(--font-sans);font-size:14.5px;">Try <mark class="green-highlight">selecting any text</mark> on this page</span>
+              <span class="type-tag">Green Highlight</span>
+            </div>
+            <div class="type-row">
+              <span style="font-family:var(--font-mono);font-size:12.5px;">⌘S · ⌘F · E · R · ⌫</span>
+              <span class="type-tag">Shortcuts</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: V2 SLIM SCROLLER + HEAVY DAMPED PHYSICS -->
+    <section id="reading" class="section">
+      <div class="essay-head">
+        <h2 class="essay-title">On Reading and Margin.</h2>
+        <p class="essay-desc">Slim ink-thread scroller with heavy damped wheel physics and editorial prose.</p>
+      </div>
+
+      <div class="reader-frame">
+        <aside class="reader-toc">
+          <div class="toc-link active" data-target="b-details">Idea Details</div>
+          <div class="toc-link" data-target="b-p1">Problem &amp; User Need</div>
+          <div class="toc-link" data-target="b-p2">Market &amp; Timing</div>
+          <div class="toc-link" data-target="b-p3">Competitors</div>
+          <div class="toc-link" data-target="b-p4">Technology</div>
+          <div class="toc-link" data-target="b-p5">Business Model</div>
+        </aside>
+
+        <div class="reader-viewport-wrap">
+          <div class="reader-viewport" id="readerViewport">
+            <article class="brief-block" id="b-details">
+              <h3 class="brief-h3">Tool that turns raw user interviews into prioritized product specs.</h3>
+              <p class="brief-p"><span class="prose-lead">Target Buyer —</span>Mid-market product teams (50–500 PMs) working across Gong recordings, Notion transcripts, and scattered customer calls.</p>
+              <p class="brief-p"><span class="prose-lead">Key Decision —</span>Never auto-write tickets without human review. Surface <mark class="green-highlight">clustered evidence quotes</mark> linked directly to timestamped audio.</p>
+            </article>
+            <article class="brief-block" id="b-p1">
+              <h3 class="brief-h3">Problem &amp; User Need</h3>
+              <p class="brief-p"><span class="prose-lead">Observation —</span>Product managers spend roughly six hours per week manually tagging transcripts and copy-pasting quotes into quarterly roadmap docs.</p>
+            </article>
+            <article class="brief-block" id="b-p2">
+              <h3 class="brief-h3">Market &amp; Timing</h3>
+              <p class="brief-p"><span class="prose-lead">Why Now —</span>Long-context models now handle 10+ hours of multi-speaker audio in a single pass with reliable citation grounding.</p>
+            </article>
+            <article class="brief-block" id="b-p3">
+              <h3 class="brief-h3">Competitors &amp; Alternatives</h3>
+              <p class="brief-p"><span class="prose-lead">Landscape —</span>Dovetail feels heavy and research-repo oriented; Grain and Gong focus on sales coaching rather than product spec synthesis.</p>
+            </article>
+            <article class="brief-block" id="b-p4">
+              <h3 class="brief-h3">Existing Technology</h3>
+              <p class="brief-p"><span class="prose-lead">Moat —</span>Speaker diarization plus structured extraction with span-level timestamps is straightforward. The moat is the persistent evidence graph.</p>
+            </article>
+            <article class="brief-block" id="b-p5">
+              <h3 class="brief-h3">Business Model &amp; Distribution</h3>
+              <p class="brief-p"><span class="prose-lead">Pricing —</span>Seat-based pricing for editors with free viewer seats for engineers and designers so specs circulate organically.</p>
+            </article>
+          </div>
+
+          <div class="ink-thread-rail" id="inkRail">
+            <div class="ink-thread-track" id="inkTrack">
+              <div class="ink-thread-line" id="inkLine"></div>
+              <div class="ink-thread-node" id="inkNode"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: RIGHT-CLICK CONTEXT MENU -->
+    <section id="context" class="section">
+      <div class="essay-head">
+        <h2 class="essay-title">On Contextual Actions.</h2>
+        <p class="essay-desc">Right-click either surface to open the Vector Ink Menu.</p>
+      </div>
+
+      <div class="context-arena">
+        <div class="ctx-surface" data-ctx-type="Idea">
+          <div class="ctx-surface-kicker">Idea Row</div>
+          <div class="ctx-surface-title">Tool that turns raw user interviews into prioritized product specs.</div>
+          <div class="ctx-surface-foot">
+            <span>Right-click anywhere on this card</span>
+            <button class="btn-editorial trigger-ctx-btn" type="button">Open Menu</button>
+          </div>
+        </div>
+
+        <div class="ctx-surface" data-ctx-type="Research Node">
+          <div class="ctx-surface-kicker">Research Node</div>
+          <div class="ctx-surface-title">Market &amp; Timing / Enterprise Segment</div>
+          <div class="ctx-surface-foot">
+            <span>Right-click anywhere on this card</span>
+            <button class="btn-editorial trigger-ctx-btn" type="button">Open Menu</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: VERTICAL SCROLL CARDS -->
+    <section id="scroll-cards" class="section">
+      <div class="essay-head">
+        <h2 class="essay-title">On Scroll Cards.</h2>
+        <p class="essay-desc">Vertical focus-scroll cards that bring the active pillar into crisp contrast.</p>
+      </div>
+
+      <div class="vscroll-header">
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--slate);text-transform:uppercase;letter-spacing:0.06em;">Vertical Scroll Stack</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-editorial" id="vPrevBtn" type="button">↑</button>
+          <button class="btn-editorial" id="vNextBtn" type="button">↓</button>
+        </div>
+      </div>
+
+      <div class="vscroll-viewport" id="vscrollViewport">
+        <article class="vscroll-card in-focus">
+          <div>
+            <div class="vscroll-kicker">Pillar One</div>
+            <h3 class="vscroll-title">Problem &amp; User Need</h3>
+          </div>
+          <p class="brief-p" style="margin-bottom:0;"><span class="prose-lead">Pain —</span>Six hours a week lost to manual transcript tagging and scattered quote docs across Notion and Gong.</p>
+        </article>
+
+        <article class="vscroll-card">
+          <div>
+            <div class="vscroll-kicker">Pillar Two</div>
+            <h3 class="vscroll-title">Market &amp; Timing</h3>
+          </div>
+          <p class="brief-p" style="margin-bottom:0;"><span class="prose-lead">Shift —</span>Long-context audio grounding makes full-call synthesis reliable for teams of 50–500 PMs.</p>
+        </article>
+
+        <article class="vscroll-card">
+          <div>
+            <div class="vscroll-kicker">Pillar Three</div>
+            <h3 class="vscroll-title">Competitors &amp; Alternatives</h3>
+          </div>
+          <p class="brief-p" style="margin-bottom:0;"><span class="prose-lead">Gap —</span>Research repos feel heavy; sales tools ignore product roadmap structure and spec workflows.</p>
+        </article>
+
+        <article class="vscroll-card">
+          <div>
+            <div class="vscroll-kicker">Pillar Four</div>
+            <h3 class="vscroll-title">Existing Technology</h3>
+          </div>
+          <p class="brief-p" style="margin-bottom:0;"><span class="prose-lead">Moat —</span>Persistent evidence graphs across releases create defensible institutional memory.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 5: INK ANNOTATION (SLOWER & BOUNCY) -->
+    <section id="novel" class="section">
+      <div class="essay-head">
+        <h2 class="essay-title">On Ink Annotation.</h2>
+        <p class="essay-desc">Click any sentence to draw a bouncy ink underline and pin its margin note—re-clicking pulses the selection.</p>
+      </div>
+
+      <div class="frame hairline">
+        <div class="margin-note-layout">
+          <p class="brief-p" style="margin-bottom:0;">
+            <span class="ink-sentence annotated" data-note="Validated in 6/8 PM interviews — teams abandon Notion repos after week two.">Synthesis decays within two weeks because nobody re-reads raw notes.</span>
+            <span class="ink-sentence" data-note="Opportunity: link every spec bullet directly to the 12-second audio clip.">Instead, surface clustered evidence quotes linked directly to timestamped audio.</span>
+            <span class="ink-sentence" data-note="Distribution angle: free viewer links for engineering and design leads.">Specs circulate organically when engineers can hear the customer voice in one click.</span>
+          </p>
+          <div class="margin-note-box" id="marginNoteBox">
+            Validated in 6/8 PM interviews — teams abandon Notion repos after week two.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: TEXT EDITING & SAVE -->
+    <section id="editor" class="section">
+      <div class="essay-head">
+        <h2 class="essay-title">On Writing and Drafting.</h2>
+        <p class="essay-desc">Type directly into the Canvas editor and save with the button or ⌘S.</p>
+      </div>
+
+      <div class="editor-box">
+        <input class="editor-title-input" id="editorTitle" type="text" value="Enterprise Segment — Research Notes" aria-label="Note title" />
+        <textarea class="editor-body-input" id="editorBody" aria-label="Note body">Mid-market and enterprise product teams (50–500 PMs) spend roughly 6 hours per week synthesizing customer interviews across Notion, Gong, and Google Docs.
+
+Typical procurement cycles run 60–90 days, with SOC2 Type II required for annual contracts above $15,000.</textarea>
+        <div class="editor-foot">
+          <span class="editor-meta" id="editorStatus">Ready · ⌘S to save</span>
+          <button class="btn-save" id="editorSaveBtn" type="button">Save Note</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: MOTION CURVES -->
+    <section id="motion" class="section">
+      <div class="essay-head">
+        <h2 class="essay-title">On Motion and Rhythm.</h2>
+        <button class="btn-editorial" id="replayMotionBtn" type="button">Replay Curves</button>
+      </div>
+
+      <div class="frame hairline">
+        <div class="curve-list">
+          <div class="curve-row">
+            <div class="curve-label"><span>Snap (hover, focus, menu)</span><span>140ms · cubic-bezier(0.2, 0, 0, 1)</span></div>
+            <div class="curve-track"><div class="curve-puck" style="transition:left 140ms cubic-bezier(0.2, 0, 0, 1);"></div></div>
+          </div>
+          <div class="curve-row">
+            <div class="curve-label"><span>Spring (scroll cards, reveal)</span><span>320ms · cubic-bezier(0.22, 1, 0.36, 1)</span></div>
+            <div class="curve-track"><div class="curve-puck" style="transition:left 320ms cubic-bezier(0.22, 1, 0.36, 1);"></div></div>
+          </div>
+          <div class="curve-row">
+            <div class="curve-label"><span>Bouncy Ink (annotation, margin nudge)</span><span>680ms · cubic-bezier(0.34, 1.56, 0.64, 1)</span></div>
+            <div class="curve-track"><div class="curve-puck" style="transition:left 680ms cubic-bezier(0.34, 1.56, 0.64, 1);"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- FLOATING BOTTOM BAR -->
+  <nav class="floating-nav-left" aria-label="Canvas Navigation">
+    <a href="#surface" class="nav-brand">Canvas</a>
+    <span class="nav-sep"></span>
+    <div class="nav-links">
+      <a href="#surface" class="nav-link active">Surface</a>
+      <a href="#reading" class="nav-link">Margin</a>
+      <a href="#context" class="nav-link">Menu</a>
+      <a href="#scroll-cards" class="nav-link">Cards</a>
+      <a href="#novel" class="nav-link">Annotate</a>
+      <a href="#editor" class="nav-link">Write</a>
+      <a href="#motion" class="nav-link">Motion</a>
+    </div>
+  </nav>
+
+  <button class="floating-nav-right" id="newIdeaBtn" type="button">+ New Idea</button>
+
+  <!-- RIGHT-CLICK CONTEXT MENU -->
+  <div class="canvas-context-menu" id="canvasContextMenu" role="menu">
+    <div class="ctx-header">
+      <span id="ctxHeaderType">Idea Actions</span>
+      <span class="ctx-kbd">ESC</span>
+    </div>
+    <div class="ctx-item" data-action="Open in Explore"><span>Open in Explore</span><span class="ctx-kbd">E</span></div>
+    <div class="ctx-item" data-action="Open in Read"><span>Open in Read</span><span class="ctx-kbd">R</span></div>
+    <div class="ctx-item" data-action="Fork Idea"><span>Fork Idea…</span><span class="ctx-kbd">⌘F</span></div>
+    <div class="ctx-item" data-action="Pin to Top"><span>Pin to Top</span><span class="ctx-kbd">P</span></div>
+    <div class="ctx-divider"></div>
+    <div class="ctx-item danger" data-action="Remove"><span>Remove</span><span class="ctx-kbd">⌫</span></div>
+  </div>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const toastEl = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1900);
+    }
+
+    document.querySelectorAll('.swatch').forEach(el => {
+      el.addEventListener('click', () => {
+        navigator.clipboard?.writeText(el.dataset.copy);
+        showToast(`Copied ${el.dataset.copy}`);
+      });
+    });
+
+    // Heavy damped scroll physics + V2 slim ink thread
+    const viewport = document.getElementById('readerViewport');
+    const inkRail = document.getElementById('inkRail');
+    const inkTrack = document.getElementById('inkTrack');
+    const inkLine = document.getElementById('inkLine');
+    const inkNode = document.getElementById('inkNode');
+    const blocks = Array.from(document.querySelectorAll('.brief-block'));
+    const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+
+    let targetScroll = 0;
+    let currentScroll = 0;
+    let rafId = null;
+
+    function syncInkVisuals() {
+      const maxScroll = Math.max(1, viewport.scrollHeight - viewport.clientHeight);
+      const pct = Math.min(100, Math.max(0, (viewport.scrollTop / maxScroll) * 100));
+      inkLine.style.height = `${pct}%`;
+      inkNode.style.top = `${pct}%`;
+      let activeIdx = 0;
+      blocks.forEach((b, i) => { if (viewport.scrollTop >= b.offsetTop - 60) activeIdx = i; });
+      tocLinks.forEach((l, i) => l.classList.toggle('active', i === activeIdx));
+    }
+
+    function animateHeavyScroll() {
+      const diff = targetScroll - currentScroll;
+      if (Math.abs(diff) < 0.35) {
+        currentScroll = targetScroll;
+        viewport.scrollTop = currentScroll;
+        syncInkVisuals();
+        rafId = null;
+        return;
+      }
+      currentScroll += diff * 0.085;
+      viewport.scrollTop = currentScroll;
+      syncInkVisuals();
+      rafId = requestAnimationFrame(animateHeavyScroll);
+    }
+
+    function scrollToTarget(y) {
+      const maxScroll = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+      targetScroll = Math.min(maxScroll, Math.max(0, y));
+      if (!rafId) { currentScroll = viewport.scrollTop; rafId = requestAnimationFrame(animateHeavyScroll); }
+    }
+
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      scrollToTarget(targetScroll + e.deltaY * 0.9);
+    }, { passive: false });
+
+    tocLinks.forEach(link => {
+      link.addEventListener('click', () => {
+        const target = document.getElementById(link.dataset.target);
+        if (target) scrollToTarget(target.offsetTop - 8);
+      });
+    });
+
+    let dragging = false;
+    function scrubToClientY(clientY) {
+      const rect = inkTrack.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+      scrollToTarget(ratio * (viewport.scrollHeight - viewport.clientHeight));
+    }
+    inkRail.addEventListener('mousedown', (e) => { dragging = true; inkRail.classList.add('dragging'); scrubToClientY(e.clientY); e.preventDefault(); });
+    window.addEventListener('mousemove', (e) => { if (dragging) scrubToClientY(e.clientY); });
+    window.addEventListener('mouseup', () => { if (dragging) { dragging = false; inkRail.classList.remove('dragging'); } });
+    syncInkVisuals();
+
+    // Right-Click Context Menu
+    const ctxMenu = document.getElementById('canvasContextMenu');
+    const ctxHeaderType = document.getElementById('ctxHeaderType');
+    function openContextMenu(x, y, label) {
+      ctxHeaderType.textContent = label;
+      ctxMenu.style.left = `${Math.min(x, window.innerWidth - 248)}px`;
+      ctxMenu.style.top = `${Math.min(y, window.innerHeight - 220)}px`;
+      ctxMenu.classList.add('open');
+    }
+    function closeContextMenu() { ctxMenu.classList.remove('open'); }
+    document.querySelectorAll('.ctx-surface').forEach(surface => {
+      surface.addEventListener('contextmenu', (e) => { e.preventDefault(); openContextMenu(e.clientX, e.clientY, surface.dataset.ctxType); });
+      surface.querySelector('.trigger-ctx-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rect = e.target.getBoundingClientRect();
+        openContextMenu(rect.left, rect.bottom + 6, surface.dataset.ctxType);
+      });
+    });
+    ctxMenu.querySelectorAll('.ctx-item').forEach(item => {
+      item.addEventListener('click', () => { showToast(item.dataset.action); closeContextMenu(); });
+    });
+    window.addEventListener('click', (e) => { if (!ctxMenu.contains(e.target)) closeContextMenu(); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeContextMenu(); });
+
+    // Vertical Scroll Cards
+    const vscrollViewport = document.getElementById('vscrollViewport');
+    const vscrollCards = Array.from(document.querySelectorAll('.vscroll-card'));
+    function updateVScrollFocus() {
+      const viewCenter = vscrollViewport.scrollTop + vscrollViewport.clientHeight * 0.35;
+      let closest = vscrollCards[0];
+      let minDist = Infinity;
+      vscrollCards.forEach(card => {
+        const dist = Math.abs(card.offsetTop - viewCenter);
+        if (dist < minDist) { minDist = dist; closest = card; }
+      });
+      vscrollCards.forEach(c => c.classList.toggle('in-focus', c === closest));
+    }
+    vscrollViewport.addEventListener('scroll', updateVScrollFocus);
+    document.getElementById('vPrevBtn').addEventListener('click', () => vscrollViewport.scrollBy({ top: -140, behavior: 'smooth' }));
+    document.getElementById('vNextBtn').addEventListener('click', () => vscrollViewport.scrollBy({ top: 140, behavior: 'smooth' }));
+
+    // Ink Sentence Annotation (Slower & Bouncy)
+    const marginNoteBox = document.getElementById('marginNoteBox');
+    document.querySelectorAll('.ink-sentence').forEach(sent => {
+      sent.addEventListener('click', () => {
+        document.querySelectorAll('.ink-sentence').forEach(s => s.classList.remove('annotated'));
+        sent.classList.add('annotated');
+        marginNoteBox.textContent = sent.dataset.note;
+
+        sent.classList.remove('pulse');
+        void sent.offsetWidth;
+        sent.classList.add('pulse');
+        setTimeout(() => sent.classList.remove('pulse'), 460);
+
+        marginNoteBox.classList.remove('nudge');
+        void marginNoteBox.offsetWidth;
+        marginNoteBox.classList.add('nudge');
+        setTimeout(() => marginNoteBox.classList.remove('nudge'), 520);
+      });
+    });
+
+    // Text Editor with localStorage Save
+    const editorTitle = document.getElementById('editorTitle');
+    const editorBody = document.getElementById('editorBody');
+    const editorStatus = document.getElementById('editorStatus');
+    const editorSaveBtn = document.getElementById('editorSaveBtn');
+
+    const savedTitle = localStorage.getItem('canvas_draft_title');
+    const savedBody = localStorage.getItem('canvas_draft_body');
+    if (savedTitle !== null) editorTitle.value = savedTitle;
+    if (savedBody !== null) editorBody.value = savedBody;
+
+    function saveDraft() {
+      localStorage.setItem('canvas_draft_title', editorTitle.value);
+      localStorage.setItem('canvas_draft_body', editorBody.value);
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      editorStatus.textContent = `Saved at ${time}`;
+      editorStatus.style.color = 'var(--emerald)';
+      showToast('Draft saved');
+    }
+
+    editorSaveBtn.addEventListener('click', saveDraft);
+    [editorTitle, editorBody].forEach(el => {
+      el.addEventListener('input', () => {
+        editorStatus.textContent = 'Unsaved changes · ⌘S to save';
+        editorStatus.style.color = 'var(--slate)';
+      });
+    });
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveDraft();
+      }
+    });
+
+    // Motion Curves
+    document.getElementById('replayMotionBtn').addEventListener('click', () => {
+      const pucks = document.querySelectorAll('.curve-puck');
+      const goingRight = !pucks[0].classList.contains('go');
+      pucks.forEach(p => p.classList.toggle('go', goingRight));
+    });
+
+    document.getElementById('newIdeaBtn').addEventListener('click', () => showToast('New Idea capture'));
+
+    document.querySelectorAll('.nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
