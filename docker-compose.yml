@@ -1,6 +1,6 @@
 services:
   canvas:
-    build: .
+    image: ghcr.io/alyashour/canvas:latest
     container_name: canvas
     restart: unless-stopped
     environment:
