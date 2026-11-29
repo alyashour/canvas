@@ -2,9 +2,34 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import Link from "next/link";
-import { ArrowUpRight, MousePointer2 } from "lucide-react";
+import { MousePointer2, Pin } from "lucide-react";
 import type { ServerInfo } from "@/lib/server-info";
+import { BottomNav, type NavUser } from "./BottomNav";
+import { SegmentedProgressBar } from "./SegmentedProgressBar";
 import styles from "./Landing.module.css";
+
+export interface RecentIdeaSummary {
+  id: string;
+  description: string;
+  isPinned: boolean;
+  updatedAt: number;
+  pillarSegments: Array<{
+    pillarId: string;
+    title: string;
+    progress: number | null;
+  }>;
+}
+
+function formatRelativeTime(ts: number): string {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
 
 const wordmark = "Canvas";
 const flourish = "M55 72 C112 47 245 15 266 34 C285 52 190 89 176 72 C160 51 302 38 360 49";
@@ -68,7 +93,17 @@ function InkStudy() {
   );
 }
 
-export function LandingClient({ serverInfo }: { serverInfo: ServerInfo }) {
+export function LandingClient({
+  user,
+  serverInfo,
+  recentIdeas,
+  totalIdeasCount,
+}: {
+  user: NavUser;
+  serverInfo: ServerInfo;
+  recentIdeas: RecentIdeaSummary[];
+  totalIdeasCount: number;
+}) {
   const [phase, setPhase] = useState<LandingPhase>("pending");
   const [replayKey, setReplayKey] = useState(0);
   const fallbackTimerRef = useRef<number | null>(null);
@@ -176,13 +211,66 @@ export function LandingClient({ serverInfo }: { serverInfo: ServerInfo }) {
         ))}
       </h1>
 
-      <Link
-        href="/ideas"
-        className={styles.open}
-        onClick={markLandingSeen}
-      >
-        Open workspace <ArrowUpRight size={17} aria-hidden="true" />
-      </Link>
+      <section className={styles.recent} aria-label="Recently touched ideas">
+        <div className="mb-3 flex items-baseline justify-between border-b border-[var(--hairline)] pb-2">
+          <span className="text-[13px] text-[var(--slate)]">
+            Recently touched
+          </span>
+          <Link
+            href="/ideas"
+            className="font-mono-quiet text-[11.5px] text-[var(--muted)] transition-colors hover:text-[var(--emerald)]"
+          >
+            {totalIdeasCount} {totalIdeasCount === 1 ? "idea" : "ideas"}
+          </Link>
+        </div>
+
+        {recentIdeas.length === 0 ? (
+          <p className="font-serif-editorial py-3 text-[17px] italic text-[var(--slate)]">
+            No ideas yet.
+          </p>
+        ) : (
+          <div className="divide-y divide-[var(--hairline)]">
+            {recentIdeas.map((idea) => (
+              <article key={idea.id} className="py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <Link
+                    href={`/ideas/${idea.id}`}
+                    className="font-serif-editorial text-[18px] font-normal leading-[1.35] text-[var(--ink)] transition-colors hover:text-[var(--emerald)]"
+                  >
+                    {idea.description}
+                  </Link>
+                  {idea.isPinned && (
+                    <Pin
+                      aria-label="Pinned"
+                      className="mt-1.5 h-3.5 w-3.5 shrink-0 fill-current text-[var(--emerald)]"
+                    />
+                  )}
+                </div>
+
+                <div className="mt-1.5 flex items-center gap-2.5 text-[12px] text-[var(--slate)]">
+                  <span className="font-mono-quiet text-[11px] text-[var(--muted)]">
+                    {formatRelativeTime(idea.updatedAt)}
+                  </span>
+                  <span className="text-[var(--hairline-strong)]">·</span>
+                  <Link
+                    href={`/ideas/${idea.id}/explore`}
+                    className="transition-colors hover:text-[var(--emerald)]"
+                  >
+                    Explore
+                  </Link>
+                </div>
+
+                <div className="mt-2.5">
+                  <SegmentedProgressBar
+                    segments={idea.pillarSegments}
+                    height={2}
+                  />
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       <footer
         className={styles.info}
@@ -215,6 +303,27 @@ export function LandingClient({ serverInfo }: { serverInfo: ServerInfo }) {
           </span>
         </span>
       </footer>
+
+      <BottomNav
+        user={user}
+        contextualLinks={
+          <>
+            <Link
+              href="/ideas"
+              className="transition-colors hover:text-[var(--ink)]"
+            >
+              Ideas
+            </Link>
+            <span className="text-[var(--hairline-strong)]">·</span>
+            <Link
+              href="/criteria"
+              className="transition-colors hover:text-[var(--ink)]"
+            >
+              Criteria
+            </Link>
+          </>
+        }
+      />
     </main>
   );
 }

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Pin, Plus } from "lucide-react";
+import { Pin, Plus, Search, X } from "lucide-react";
 import { BottomNav, type NavUser } from "./BottomNav";
 import { SegmentedProgressBar } from "./SegmentedProgressBar";
 import {
@@ -57,6 +57,7 @@ export function HomeClient({
   const router = useRouter();
   const [ideas, setIdeas] = useState(initialIdeas);
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [showNewDialog, setShowNewDialog] = useState(false);
   const [newDescription, setNewDescription] = useState("");
   const [creating, setCreating] = useState(false);
@@ -81,11 +82,16 @@ export function HomeClient({
     new: ideas.filter((i) => i.isNew).length,
   };
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
   const filtered = ideas
     .filter((idea) => {
-      if (filter === "pinned") return idea.isPinned;
-      if (filter === "exploring") return !idea.isNew;
-      if (filter === "new") return idea.isNew;
+      if (filter === "pinned" && !idea.isPinned) return false;
+      if (filter === "exploring" && idea.isNew) return false;
+      if (filter === "new" && !idea.isNew) return false;
+      if (normalizedQuery) {
+        return idea.description.toLowerCase().includes(normalizedQuery);
+      }
       return true;
     })
     .sort(
@@ -227,14 +233,53 @@ export function HomeClient({
 
         {/* Ideas Notebook Column */}
         <main>
-          <h1 className="font-serif-editorial mb-10 text-[38px] font-normal tracking-[-0.02em] text-[var(--ink)]">
+          <h1 className="font-serif-editorial mb-6 text-[38px] font-normal tracking-[-0.02em] text-[var(--ink)]">
             Ideas
           </h1>
 
+          {/* Search Bar */}
+          <div className="relative mb-8">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search ideas..."
+              aria-label="Search ideas"
+              className="w-full rounded-[6px] border border-[var(--hairline-strong)] bg-[var(--surface-white)] py-2 pr-9 pl-10 text-[14.5px] text-[var(--ink)] placeholder:text-[var(--muted)] outline-none transition-colors focus:border-[var(--emerald)]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-[4px] p-1 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
           {filtered.length === 0 ? (
-            <p className="font-serif-editorial text-[19px] italic text-[var(--slate)]">
-              No ideas here yet.
-            </p>
+            <div className="flex flex-wrap items-baseline gap-3">
+              <p className="font-serif-editorial text-[19px] italic text-[var(--slate)]">
+                {normalizedQuery
+                  ? `No ideas match “${searchQuery.trim()}”.`
+                  : "No ideas here yet."}
+              </p>
+              {normalizedQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="text-[13px] text-[var(--emerald)] transition-colors hover:text-[var(--emerald-hover)]"
+                >
+                  Clear search
+                </button>
+              )}
+            </div>
           ) : (
             <div>
               {filtered.map((idea) => (
@@ -385,6 +430,13 @@ export function HomeClient({
         user={user}
         contextualLinks={
           <>
+            <Link
+              href="/"
+              className="transition-colors hover:text-[var(--ink)]"
+            >
+              Overview
+            </Link>
+            <span className="text-[var(--hairline-strong)]">·</span>
             <Link
               href="/ideas"
               className="font-medium text-[var(--ink)] transition-colors hover:text-[var(--emerald)]"
