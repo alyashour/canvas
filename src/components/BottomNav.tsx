@@ -1,9 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import pkg from "../../package.json";
 import { ProfileMenu } from "./ProfileMenu";
+import { IdeaPickerModal, type IdeaPickerMode } from "./IdeaPickerModal";
 
 export interface NavUser {
   id: string;
@@ -16,14 +18,22 @@ export interface NavUser {
 interface BottomNavProps {
   user: NavUser;
   contextualLinks?: React.ReactNode;
+  extraLinks?: React.ReactNode;
   rightAction?: React.ReactNode;
 }
 
 export function BottomNav({
   user,
   contextualLinks,
+  extraLinks,
   rightAction,
 }: BottomNavProps) {
+  const pathname = usePathname();
+  const [pickerMode, setPickerMode] = useState<IdeaPickerMode | null>(null);
+
+  const isEditRoute = /^\/ideas\/[^/]+\/explore\/?$/.test(pathname);
+  const isViewRoute = /^\/ideas\/[^/]+\/?$/.test(pathname);
+
   return (
     <>
       {/* Top-Right Page Profile */}
@@ -45,14 +55,46 @@ export function BottomNav({
             Canvas
           </Link>
 
-          {contextualLinks && (
-            <>
-              <span className="h-4 w-[1px] bg-[var(--hairline-strong)]" />
-              <div className="flex items-center gap-3 text-[13.5px] text-[var(--slate)]">
+          <span className="h-4 w-[1px] bg-[var(--hairline-strong)]" />
+          <div className="flex items-center gap-3 text-[13.5px] text-[var(--slate)]">
+            {contextualLinks && (
+              <>
                 {contextualLinks}
-              </div>
-            </>
-          )}
+                <span className="text-[var(--hairline-strong)]">·</span>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setPickerMode("edit")}
+              className={`whitespace-nowrap transition-colors ${
+                isEditRoute
+                  ? "font-medium text-[var(--ink)] hover:text-[var(--emerald)]"
+                  : "hover:text-[var(--ink)]"
+              }`}
+            >
+              Edit
+            </button>
+            <span className="text-[var(--hairline-strong)]">·</span>
+            <button
+              type="button"
+              onClick={() => setPickerMode("view")}
+              className={`whitespace-nowrap transition-colors ${
+                isViewRoute
+                  ? "font-medium text-[var(--ink)] hover:text-[var(--emerald)]"
+                  : "hover:text-[var(--ink)]"
+              }`}
+            >
+              View
+            </button>
+
+            {extraLinks && (
+              <>
+                <span className="text-[var(--hairline-strong)]">·</span>
+                {extraLinks}
+              </>
+            )}
+          </div>
         </div>
 
         {/* Bottom-Right Floating Primary Action */}
@@ -65,6 +107,11 @@ export function BottomNav({
       <div className="pointer-events-none fixed right-6 bottom-1.5 z-30 font-mono-quiet text-[11px] leading-none text-[var(--muted)]">
         v{pkg.version}
       </div>
+
+      <IdeaPickerModal
+        mode={pickerMode}
+        onClose={() => setPickerMode(null)}
+      />
     </>
   );
 }

@@ -54,13 +54,6 @@ function SectionNotes({
   );
 }
 
-function isUnfinishedTopic(topic: TopicTreeNode): boolean {
-  if (topic.children.length === 0) {
-    return topic.status === "not_started" || topic.status === "skipped";
-  }
-  return topic.children.every(isUnfinishedTopic);
-}
-
 const NEXT_CRITERIA_RESULT: Record<CriteriaResult, CriteriaResult> = {
   unsure: "pass",
   pass: "fail",
@@ -82,7 +75,6 @@ export function ReadClient({
   idea: IdeaWorkspaceData;
 }) {
   const [idea, setIdea] = useState(initialIdea);
-  const [hideUnfinished, setHideUnfinished] = useState(false);
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const validAnnotationIds = new Set(idea.annotations.map((a) => a.id));
@@ -98,7 +90,6 @@ export function ReadClient({
   }
 
   function isTopicVisible(topic: TopicTreeNode): boolean {
-    if (hideUnfinished && isUnfinishedTopic(topic)) return false;
     if (hasVisibleContent(topic.content)) return true;
     if (hasUnresolvedNotes("research_topic", topic.topicId)) return true;
     return topic.children.some(isTopicVisible);
@@ -146,12 +137,6 @@ export function ReadClient({
     hasUnresolvedNotes("idea_details", idea.id);
 
   const visiblePillars = idea.pillars.filter((p) => {
-    if (hideUnfinished) {
-      const hasActiveTopics = p.topics.some((t) => !isUnfinishedTopic(t));
-      const pillarStarted =
-        p.status === "in_progress" || p.status === "done";
-      if (!pillarStarted && !hasActiveTopics) return false;
-    }
     return (
       hasVisibleContent(p.content) ||
       hasUnresolvedNotes("idea_pillar", `${idea.id}:${p.pillarId}`) ||
@@ -466,25 +451,6 @@ export function ReadClient({
             >
               Criteria
             </Link>
-            <span className="text-[var(--hairline-strong)]">·</span>
-            <Link
-              href={`/ideas/${idea.id}/explore`}
-              className="transition-colors hover:text-[var(--ink)]"
-            >
-              Edit
-            </Link>
-            <span className="text-[var(--hairline-strong)]">·</span>
-            <button
-              type="button"
-              onClick={() => setHideUnfinished((h) => !h)}
-              className={`transition-colors ${
-                hideUnfinished
-                  ? "font-medium text-[var(--emerald)]"
-                  : "hover:text-[var(--ink)]"
-              }`}
-            >
-              {hideUnfinished ? "Show all" : "Hide unfinished"}
-            </button>
           </>
         }
       />

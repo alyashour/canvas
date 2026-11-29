@@ -872,22 +872,16 @@ export function ExploreClient({
             >
               Criteria
             </Link>
-            <span className="text-[var(--hairline-strong)]">·</span>
-            <Link
-              href={`/ideas/${idea.id}`}
-              className="transition-colors hover:text-[var(--ink)]"
-            >
-              Read
-            </Link>
-            <span className="text-[var(--hairline-strong)]">·</span>
-            <button
-              type="button"
-              onClick={() => setShowFork(true)}
-              className="transition-colors hover:text-[var(--ink)]"
-            >
-              Fork
-            </button>
           </>
+        }
+        extraLinks={
+          <button
+            type="button"
+            onClick={() => setShowFork(true)}
+            className="whitespace-nowrap transition-colors hover:text-[var(--ink)]"
+          >
+            Fork
+          </button>
         }
       />
       <UndoToast
