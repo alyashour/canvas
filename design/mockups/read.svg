@@ -1,52 +1,90 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">
-  <!-- Warm Linen Editorial Surface (Zero Top Bar) -->
-  <rect width="1120" height="680" fill="#F6F5F0" rx="14"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 700" width="1120" height="700" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">
+  <defs>
+    <filter id="navShadow" x="-10%" y="-20%" width="120%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1B241E" flood-opacity="0.08"/>
+    </filter>
+  </defs>
 
-  <!-- Plain Sticky Outline -->
-  <text x="48" y="68" font-size="12" font-weight="600" fill="#1F6E58">Idea Details</text>
-  <text x="48" y="98" font-size="12" fill="#5E6B62">1. Problem &amp; User Need</text>
-  <text x="48" y="128" font-size="12" fill="#5E6B62">2. Market &amp; Timing</text>
-  <text x="64" y="154" font-size="11" fill="#829086">Top-Down Sizing</text>
-  <text x="64" y="178" font-size="11" fill="#829086">Bottom-Up TAM</text>
-  <text x="48" y="208" font-size="12" fill="#5E6B62">3. Competitors</text>
-  <text x="48" y="238" font-size="12" fill="#5E6B62">4. Existing Technology</text>
-  <text x="48" y="268" font-size="12" fill="#5E6B62">Founder Criteria</text>
+  <!-- Warm Linen Editorial Surface -->
+  <rect width="1120" height="700" fill="#F6F5F0" rx="14"/>
 
-  <!-- Centered Reading Column (Starts immediately near top) -->
-  <text x="310" y="76" font-family="Georgia, 'Times New Roman', serif" font-size="26" fill="#1B241E">Tool that turns raw user interviews into</text>
-  <text x="310" y="108" font-family="Georgia, 'Times New Roman', serif" font-size="26" fill="#1B241E">prioritized product specs.</text>
-  <text x="310" y="138" font-size="13" font-style="italic" fill="#829086">Forked from PM workflow automation tool  ·  58% complete</text>
+  <!-- Left Sticky Outline (Drafting Grey #EFEFE9 with 2px Emerald active line) -->
+  <rect x="0" y="0" width="236" height="700" fill="#EFEFE9" rx="14"/>
+  <rect x="220" y="0" width="16" height="700" fill="#EFEFE9"/>
+  <line x1="236" y1="0" x2="236" y2="700" stroke="#C6CCC2" stroke-width="1"/>
 
-  <line x1="310" y1="164" x2="960" y2="164" stroke="#1B241E" stroke-width="0.8"/>
+  <line x1="28" y1="62" x2="28" y2="84" stroke="#1F6E58" stroke-width="2"/>
+  <text x="40" y="78" font-size="13" font-weight="600" fill="#1B241E">Idea Details</text>
+
+  <text x="40" y="112" font-size="13" fill="#5E6B62">1. Problem &amp; User Need</text>
+  <text x="40" y="144" font-size="13" fill="#5E6B62">2. Market &amp; Timing</text>
+  <text x="54" y="170" font-size="12" fill="#829086">Top-Down Sizing</text>
+  <text x="54" y="194" font-size="12" fill="#829086">Bottom-Up TAM</text>
+  <text x="40" y="226" font-size="13" fill="#5E6B62">3. Competitors</text>
+  <text x="40" y="258" font-size="13" fill="#5E6B62">4. Existing Technology</text>
+  <text x="40" y="290" font-size="13" fill="#5E6B62">Founder Criteria</text>
+
+  <!-- Centered Broadsheet Reading Column -->
+  <text x="292" y="76" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="29" font-weight="400" letter-spacing="-0.5" fill="#1B241E">Tool that turns raw user interviews into</text>
+  <text x="292" y="110" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="29" font-weight="400" letter-spacing="-0.5" fill="#1B241E">prioritized product specs.</text>
+  <text x="292" y="140" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="14.5" font-style="italic" fill="#829086">Forked from PM workflow automation tool  ·  58% complete</text>
+  <line x1="292" y1="162" x2="1036" y2="162" stroke="#DFE2DC" stroke-width="1"/>
 
   <!-- Section 1: Idea Details -->
-  <text x="310" y="210" font-family="Georgia, 'Times New Roman', serif" font-size="18" fill="#1B241E">Idea Details</text>
-  <text x="310" y="242" font-size="14" fill="#3B453E">Target buyer: VP of Product or Head of Research at B2B SaaS (50–500 seats).</text>
-  <text x="310" y="268" font-size="14" fill="#3B453E">Key decision: Focus on quote-to-spec traceability rather than generic notes.</text>
+  <text x="292" y="204" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="22" font-weight="400" fill="#1B241E">Idea Details</text>
 
-  <!-- Section 2: Research Tree -->
-  <text x="310" y="332" font-family="Georgia, 'Times New Roman', serif" font-size="18" fill="#1B241E">1. Problem &amp; User Need</text>
-  <text x="530" y="332" font-size="12" font-weight="500" fill="#1F6E58">Done</text>
-  <text x="310" y="364" font-size="14" fill="#3B453E">Product teams lose 6+ hours per week manually tagging transcripts and</text>
-  <text x="310" y="388" font-size="14" fill="#3B453E">copying customer quotes into specs.</text>
+  <text x="292" y="238" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="16" fill="#2B362F">Target buyer: Mid-market product teams (50–500 PMs) working across Gong &amp; Notion.</text>
 
-  <text x="310" y="452" font-family="Georgia, 'Times New Roman', serif" font-size="18" fill="#1B241E">2. Market &amp; Timing</text>
-  <text x="494" y="452" font-size="12" fill="#B7791F">In Progress · 50%</text>
+  <text x="292" y="268" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="16" fill="#2B362F">Key decision: Surface</text>
+  <rect x="434" y="251" width="166" height="22" rx="3" fill="#CFE8DF"/>
+  <text x="440" y="268" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="16" fill="#1F6E58">clustered evidence quotes</text>
+  <text x="606" y="268" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="16" fill="#2B362F">linked directly to audio.</text>
 
-  <text x="310" y="490" font-size="14" font-weight="600" fill="#1B241E">Top-Down Sizing</text>
-  <text x="310" y="516" font-size="14" fill="#3B453E">Global product management and research software spend exceeds $4.2B annually.</text>
+  <line x1="292" y1="298" x2="1036" y2="298" stroke="#DFE2DC"/>
 
-  <!-- Larger Floating Bottom-Left Corner Pill (Canvas + Edit + Hide unfinished + Profile) -->
-  <rect x="44" y="600" width="532" height="54" rx="27" fill="#FFFFFF" stroke="#1B241E" stroke-width="1.3"/>
-  <text x="76" y="634" font-family="Georgia, 'Times New Roman', serif" font-size="21" font-weight="700" fill="#1B241E">Canvas</text>
-  <line x1="172" y1="614" x2="172" y2="640" stroke="#DFE2DC"/>
-  <text x="198" y="632" font-size="14" font-weight="600" fill="#1F6E58">Edit</text>
-  <text x="248" y="632" font-size="14" fill="#5E6B62">Hide unfinished</text>
-  <line x1="378" y1="614" x2="378" y2="640" stroke="#DFE2DC"/>
-  <circle cx="410" cy="627" r="12" fill="#1B241E"/>
-  <text x="410" y="631" text-anchor="middle" font-size="11" font-weight="600" fill="#F6F5F0">A</text>
-  <text x="466" y="632" text-anchor="middle" font-size="13" font-weight="500" fill="#1B241E">Alya ▾</text>
+  <!-- Section 2: Problem & User Need + Ink Annotation & Margin Note -->
+  <text x="292" y="340" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="22" font-weight="400" fill="#1B241E">1. Problem &amp; User Need</text>
+
+  <!-- Left Prose with Ink Underline Annotation -->
+  <text x="292" y="376" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="16" fill="#1B241E">Synthesis decays within two weeks because nobody</text>
+  <line x1="292" y1="382" x2="626" y2="382" stroke="#1F6E58" stroke-width="2"/>
+  <text x="292" y="404" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="16" fill="#1B241E">re-reads raw notes.</text>
+  <line x1="292" y1="410" x2="420" y2="410" stroke="#1F6E58" stroke-width="2"/>
+  <text x="426" y="404" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="16" fill="#2B362F">PMs lose ~6 hours per week tagging</text>
+  <text x="292" y="432" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="16" fill="#2B362F">transcripts and copy-pasting quotes into docs.</text>
+
+  <!-- Right Margin Note Box -->
+  <rect x="748" y="356" width="288" height="76" rx="4" fill="#EFEFE9"/>
+  <line x1="748" y1="356" x2="748" y2="432" stroke="#1F6E58" stroke-width="2"/>
+  <text x="766" y="384" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="14.5" fill="#2B362F">Validated in 6/8 PM interviews —</text>
+  <text x="766" y="408" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="14.5" fill="#2B362F">teams abandon Notion repos by wk 2.</text>
+
+  <line x1="292" y1="468" x2="1036" y2="468" stroke="#DFE2DC"/>
+
+  <!-- Section 3: Market & Timing -->
+  <text x="292" y="510" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="22" font-weight="400" fill="#1B241E">2. Market &amp; Timing</text>
+
+  <text x="292" y="546" font-size="14" font-weight="600" fill="#1B241E">Top-Down Sizing</text>
+  <text x="292" y="574" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="16" fill="#2B362F">Global product management and research software spend exceeds $4.2B annually.</text>
+
+  <!-- Slim Ink-Thread Scroller -->
+  <line x1="1084" y1="48" x2="1084" y2="624" stroke="#C6CCC2" stroke-width="1"/>
+  <line x1="1084" y1="48" x2="1084" y2="212" stroke="#1F6E58" stroke-width="2"/>
+  <rect x="1080.5" y="208.5" width="7" height="7" fill="#F6F5F0" stroke="#1B241E" stroke-width="1.5" transform="rotate(45 1084 212)"/>
+
+  <!-- Floating Bottom-Left Bar (8px Editorial Vector) -->
+  <g filter="url(#navShadow)">
+    <rect x="28" y="628" width="444" height="46" rx="8" fill="#FFFFFF" stroke="#1B241E" stroke-width="1.2"/>
+  </g>
+  <text x="48" y="657" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="19" font-weight="500" fill="#1B241E">Canvas</text>
+  <line x1="124" y1="641" x2="124" y2="661" stroke="#C6CCC2"/>
+  <text x="154" y="655" text-anchor="middle" font-size="13" font-weight="600" fill="#1F6E58">Edit</text>
+  <text x="236" y="655" text-anchor="middle" font-size="13" fill="#5E6B62">Hide unfinished</text>
+  <line x1="306" y1="641" x2="306" y2="661" stroke="#C6CCC2"/>
+  <circle cx="332" cy="651" r="11" fill="#1B241E"/>
+  <text x="332" y="655" text-anchor="middle" font-size="10" font-weight="600" fill="#F6F5F0">A</text>
+  <text x="384" y="655" text-anchor="middle" font-size="13" font-weight="500" fill="#1B241E">Alya ▾</text>
 
   <!-- Quiet Version Footer -->
-  <text x="1084" y="662" text-anchor="end" font-size="11" fill="#829086">v0.1.0</text>
+  <text x="1084" y="684" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10.5" fill="#829086">v0.1.0</text>
 </svg>
