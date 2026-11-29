@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
+import type { CriteriaResult } from "@/db/schema";
 import type { AnnotationItem, IdeaWorkspaceData } from "@/lib/domain/idea-loader";
 import type { TopicTreeNode } from "@/lib/domain/progress";
 import { stripOrphanedAnnotationSpans } from "@/lib/domain/annotations";
@@ -60,13 +61,27 @@ function isUnfinishedTopic(topic: TopicTreeNode): boolean {
   return topic.children.every(isUnfinishedTopic);
 }
 
+const NEXT_CRITERIA_RESULT: Record<CriteriaResult, CriteriaResult> = {
+  unsure: "pass",
+  pass: "fail",
+  fail: "unsure",
+};
+
+const CRITERIA_RESULT_STYLE: Record<CriteriaResult, string> = {
+  pass: "border-b-[1.5px] border-[var(--emerald)] bg-[var(--mint)]/70 text-[var(--emerald)] hover:bg-[var(--mint)]",
+  fail: "border-b-[1.5px] border-[var(--rust)] bg-[var(--rust-bg)]/80 text-[var(--rust)] hover:bg-[var(--rust-bg)]",
+  unsure:
+    "border-b-[1.5px] border-[var(--hairline-strong)] bg-[var(--sidebar)]/70 text-[var(--slate)] hover:bg-[var(--sidebar)] hover:text-[var(--ink)]",
+};
+
 export function ReadClient({
   user,
-  idea,
+  idea: initialIdea,
 }: {
   user: NavUser;
   idea: IdeaWorkspaceData;
 }) {
+  const [idea, setIdea] = useState(initialIdea);
   const [hideUnfinished, setHideUnfinished] = useState(false);
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -93,6 +108,37 @@ export function ReadClient({
     const target = (e.target as HTMLElement).closest("[data-annotation-id]");
     const id = target?.getAttribute("data-annotation-id") ?? null;
     setActiveNoteId(id && validAnnotationIds.has(id) ? id : null);
+  }
+
+  async function cycleCriterionScore(
+    criterionId: string,
+    currentResult: CriteriaResult
+  ) {
+    const nextResult = NEXT_CRITERIA_RESULT[currentResult];
+    setIdea((prev) => ({
+      ...prev,
+      criteria: prev.criteria.map((c) =>
+        c.criterionId === criterionId ? { ...c, result: nextResult } : c
+      ),
+    }));
+
+    try {
+      const res = await fetch(`/api/ideas/${idea.id}/criteria/${criterionId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ result: nextResult }),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to update criterion score");
+      }
+    } catch {
+      setIdea((prev) => ({
+        ...prev,
+        criteria: prev.criteria.map((c) =>
+          c.criterionId === criterionId ? { ...c, result: currentResult } : c
+        ),
+      }));
+    }
   }
 
   const hasDetails =
@@ -379,17 +425,16 @@ export function ReadClient({
                     <span className="font-serif-editorial text-[18px] text-[var(--ink)]">
                       {c.title}
                     </span>
-                    <span
-                      className={`font-mono-quiet text-[12px] capitalize ${
-                        c.result === "pass"
-                          ? "text-[var(--emerald)]"
-                          : c.result === "fail"
-                            ? "text-[var(--rust)]"
-                            : "text-[var(--muted)]"
-                      }`}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void cycleCriterionScore(c.criterionId, c.result)
+                      }
+                      aria-label={`${c.title}: ${c.result}. Click to change.`}
+                      className={`font-mono-quiet cursor-pointer rounded-t-[3px] px-2 py-0.5 text-[12px] font-medium capitalize transition-colors ${CRITERIA_RESULT_STYLE[c.result]}`}
                     >
                       {c.result}
-                    </span>
+                    </button>
                   </div>
                 ))}
               </div>
