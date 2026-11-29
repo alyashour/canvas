@@ -6,9 +6,11 @@ import type { AnnotationItem, IdeaWorkspaceData } from "@/lib/domain/idea-loader
 import type { TopicTreeNode } from "@/lib/domain/progress";
 import { stripOrphanedAnnotationSpans } from "@/lib/domain/annotations";
 import { hasVisibleContent } from "@/lib/domain/content";
+import { ideaToMarkdown } from "@/lib/domain/markdown";
 import { BottomNav, type NavUser } from "./BottomNav";
 import { SegmentedProgressBar } from "./SegmentedProgressBar";
 import { InkThreadScroller } from "./InkThreadScroller";
+import { ShareActions } from "./ShareActions";
 
 function SectionNotes({
   notes,
@@ -229,9 +231,13 @@ export function ReadClient({
           <InkThreadScroller containerRef={scrollRef} />
 
           <header className="mb-10 border-b border-[var(--hairline)] pb-8">
-            <h1 className="font-serif-editorial text-[36px] font-normal leading-[1.2] tracking-[-0.02em] text-[var(--ink)]">
-              {idea.description}
-            </h1>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <h1 className="font-serif-editorial min-w-0 flex-1 text-[36px] font-normal leading-[1.2] tracking-[-0.02em] text-[var(--ink)]">
+                {idea.description}
+              </h1>
+
+              <ShareActions getMarkdown={() => ideaToMarkdown(idea)} />
+            </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-[var(--slate)]">
               <span className="font-mono-quiet text-[12px]">

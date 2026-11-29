@@ -18,7 +18,9 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Plus } from "lucide-react";
+import { criteriaToMarkdown } from "@/lib/domain/markdown";
 import { BottomNav, type NavUser } from "./BottomNav";
+import { ShareActions } from "./ShareActions";
 
 export interface CriterionRow {
   id: string;
@@ -220,9 +222,12 @@ export function CriteriaClient({
 
   return (
     <div className="mx-auto max-w-3xl px-6 pt-14 pb-32">
-      <h1 className="font-serif-editorial mb-8 text-[38px] font-normal tracking-[-0.02em] text-[var(--ink)]">
-        Criteria
-      </h1>
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <h1 className="font-serif-editorial text-[38px] font-normal tracking-[-0.02em] text-[var(--ink)]">
+          Criteria
+        </h1>
+        <ShareActions getMarkdown={() => criteriaToMarkdown(items)} />
+      </div>
 
       {items.length === 0 ? (
         <p className="font-serif-editorial text-[19px] italic text-[var(--slate)]">
