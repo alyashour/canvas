@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.github
+.githooks
+data
+*.db
+*.db-wal
+*.db-shm
+.env*
+.DS_Store
+tsconfig.tsbuildinfo
+docs
+design

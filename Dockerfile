@@ -5,7 +5,7 @@ FROM base AS deps
 RUN apk add --no-cache python3 make g++ sqlite-dev
 WORKDIR /app
 COPY package.json package-lock.json* ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 FROM base AS builder
 WORKDIR /app
