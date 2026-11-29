@@ -1,5 +1,7 @@
 # Canvas
 
+![Canvas Logo](docs/assets/canvas-logo.gif)
+
 A workspace for capturing, researching, and evaluating startup ideas.
 
 ## Features
