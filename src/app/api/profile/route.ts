@@ -1,0 +1,36 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getSqlite } from "@/db/client";
+import { requireActiveUser } from "@/lib/auth";
+import { handleApiError, parseJsonBody } from "@/lib/api/helpers";
+import { updateUserProfile } from "@/lib/domain/profile";
+
+const updateProfileSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(100, "Name must be 100 characters or less"),
+});
+
+export async function GET(req: Request) {
+  try {
+    const user = await requireActiveUser(req.headers);
+    return NextResponse.json({ user });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    const user = await requireActiveUser(req.headers);
+    const parsed = await parseJsonBody(req, updateProfileSchema);
+    if ("response" in parsed) return parsed.response;
+
+    const updated = updateUserProfile(getSqlite(), user.id, parsed.data.name);
+    return NextResponse.json({ user: updated });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

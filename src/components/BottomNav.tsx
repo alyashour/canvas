@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, User } from "lucide-react";
 
 export interface NavUser {
   id: string;
@@ -85,6 +85,14 @@ export function BottomNav({
                     {user.email}
                   </div>
                 </div>
+                <Link
+                  href="/profile"
+                  onClick={() => setMenuOpen(false)}
+                  className="mt-1 flex items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[13px] text-[var(--ink)] transition-colors hover:bg-[var(--linen-elevated)]"
+                >
+                  <User className="h-3.5 w-3.5 text-[var(--slate)]" />
+                  <span>Profile</span>
+                </Link>
                 <a
                   href="/cdn-cgi/access/logout"
                   className="mt-1 flex items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[13px] text-[var(--rust)] transition-colors hover:bg-[var(--rust-bg)]"
