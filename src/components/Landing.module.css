@@ -11,11 +11,16 @@
   --type-start: calc(var(--place-time) + var(--typing-pause));
   --finish: calc(var(--type-start) + (var(--letters) - 1) * var(--key-time) + var(--button-pause));
   min-height: 100svh;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 32px 20px;
+  padding: 64px 20px;
+}
+.page[data-state="pending"] {
+  opacity: 0;
+  visibility: hidden;
 }
 .title {
   isolation: isolate;
@@ -56,29 +61,66 @@
 .open:hover { background: var(--emerald-hover); }
 .open:focus-visible { outline: 2px solid var(--emerald); outline-offset: 4px; }
 .pointer { display: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .stroke, .pen { animation: trace var(--draw-time) cubic-bezier(.35,.05,.2,1) backwards; }
-  .stroke { stroke-dasharray: 1; animation-name: ink; }
-  .pen {
-    animation-name: trace, release;
-    animation-duration: var(--draw-time), 1ms;
-    animation-delay: 0ms, var(--draw-time);
-    animation-fill-mode: backwards, forwards;
+
+.info {
+  position: absolute;
+  bottom: 24px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: center;
+}
+.infoValue {
+  color: var(--slate);
+}
+.dot {
+  color: var(--hairline-strong);
+}
+
+.page[data-state="done"] .pointer,
+.page[data-state="done"] .title::before,
+.page[data-state="done"] .letter::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pointer,
+  .title::before,
+  .letter::after {
+    display: none;
   }
-  .controls { animation: deselect var(--pointer-time) var(--draw-time) both; }
-  .pointer {
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page[data-state="animating"] .stroke,
+  .page[data-state="animating"] .pen {
+    animation: trace var(--draw-time) cubic-bezier(.35,.05,.2,1) backwards;
+  }
+  .page[data-state="animating"] .stroke {
+    stroke-dasharray: 1;
+    animation-name: ink;
+  }
+  .page[data-state="animating"] .pointer {
     display: block;
     position: absolute;
     pointer-events: none;
     opacity: 0;
     animation: place var(--pointer-time) ease-in-out var(--draw-time);
   }
-  .letter {
+  .page[data-state="animating"] .letter {
     position: relative;
     --press: calc(var(--type-start) + var(--index) * var(--key-time));
     animation: select 1ms step-start var(--press) backwards;
   }
-  .title::before, .letter::after {
+  .page[data-state="animating"] .title::before,
+  .page[data-state="animating"] .letter::after {
     content: "";
     position: absolute;
     width: 2px;
@@ -86,19 +128,26 @@
     background: var(--ink);
     opacity: 0;
   }
-  .title::before {
+  .page[data-state="animating"] .title::before {
     left: 0;
     top: .03em;
     animation: caret calc(var(--type-start) - var(--place-time)) var(--place-time);
   }
-  .letter::after {
+  .page[data-state="animating"] .letter::after {
     left: 100%;
     top: 50%;
     transform: translateY(-53%);
     animation: caret var(--key-time) var(--press);
   }
-  .letter:last-child::after { animation-duration: calc(var(--finish) - var(--press)); }
-  .open { animation: appear var(--button-fade) ease-out var(--finish) backwards; }
+  .page[data-state="animating"] .letter:last-child::after {
+    animation-duration: calc(var(--finish) - var(--press));
+  }
+  .page[data-state="animating"] .open {
+    animation: appear var(--button-fade) ease-out var(--finish) backwards;
+  }
+  .page[data-state="animating"] .info {
+    animation: appear 260ms ease-out calc(var(--finish) + 120ms) backwards;
+  }
 }
 @keyframes place {
   from {
@@ -109,8 +158,6 @@
   to { opacity: 1; left: 0; top: .4em; }
 }
 @keyframes caret { from, to { opacity: 1; } }
-@keyframes release { to { opacity: 0; } }
-@keyframes deselect { 0%, 45% { opacity: 1; } to { opacity: 0; } }
 @keyframes ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes trace { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 @keyframes select { from { opacity: 0; } to { opacity: 1; } }

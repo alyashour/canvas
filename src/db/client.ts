@@ -158,12 +158,16 @@ const globalForDb = globalThis as unknown as {
   __canvasDb?: ReturnType<typeof drizzle<typeof schema>>;
 };
 
+export function getDbPath(): string {
+  return (
+    process.env.CANVAS_DB_PATH ||
+    path.join(process.cwd(), "data", "canvas.db")
+  );
+}
+
 export function getSqlite(): Database.Database {
   if (!globalForDb.__canvasSqlite) {
-    const dbPath =
-      process.env.CANVAS_DB_PATH ||
-      path.join(process.cwd(), "data", "canvas.db");
-    globalForDb.__canvasSqlite = createSqliteInstance(dbPath);
+    globalForDb.__canvasSqlite = createSqliteInstance(getDbPath());
   }
   return globalForDb.__canvasSqlite;
 }

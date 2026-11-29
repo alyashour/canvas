@@ -1,10 +1,51 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import Link from "next/link";
 import { ArrowUpRight, MousePointer2 } from "lucide-react";
+import type { ServerInfo } from "@/lib/server-info";
 import styles from "./Landing.module.css";
 
 const wordmark = "Canvas";
 const flourish = "M55 72 C112 47 245 15 266 34 C285 52 190 89 176 72 C160 51 302 38 360 49";
+const LANDING_SEEN_KEY = "canvas:landing-animated";
+const ANIMATION_FALLBACK_MS = 3300;
+
+type LandingPhase = "pending" | "animating" | "done";
+
+function formatBytesClient(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const idx = Math.min(
+    Math.floor(Math.log(bytes) / Math.log(1024)),
+    units.length - 1
+  );
+  const value = bytes / 1024 ** idx;
+  if (idx === 0) return `${Math.round(value)} B`;
+  if (idx === 1) return `${value.toFixed(1)} KB`;
+  return `${value.toFixed(2)} MB`;
+}
+
+function formatLastUpdated(ts: number | null): string {
+  if (ts === null) return "Never";
+  const date = new Date(ts);
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return new Intl.DateTimeFormat(undefined, {
+    ...(sameYear ? {} : { year: "numeric" }),
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function markLandingSeen() {
+  try {
+    window.localStorage.setItem(LANDING_SEEN_KEY, "1");
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function InkStudy() {
   return (
@@ -27,12 +68,102 @@ function InkStudy() {
   );
 }
 
-export function LandingClient() {
+export function LandingClient({ serverInfo }: { serverInfo: ServerInfo }) {
+  const [phase, setPhase] = useState<LandingPhase>("pending");
+  const [replayKey, setReplayKey] = useState(0);
+  const fallbackTimerRef = useRef<number | null>(null);
+
+  function scheduleCompletionFallback() {
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+    }
+    fallbackTimerRef.current = window.setTimeout(() => {
+      markLandingSeen();
+      setPhase("done");
+    }, ANIMATION_FALLBACK_MS);
+  }
+
+  useEffect(() => {
+    let seen = false;
+    try {
+      seen = window.localStorage.getItem(LANDING_SEEN_KEY) === "1";
+    } catch {
+      seen = false;
+    }
+
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (seen || prefersReducedMotion) {
+      if (prefersReducedMotion && !seen) {
+        markLandingSeen();
+      }
+      setPhase("done");
+      return;
+    }
+
+    setPhase("animating");
+    scheduleCompletionFallback();
+
+    return () => {
+      if (fallbackTimerRef.current !== null) {
+        window.clearTimeout(fallbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  function completeAnimation() {
+    if (phase !== "animating") return;
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+    markLandingSeen();
+    setPhase("done");
+  }
+
+  function handleLogoClick(e: MouseEvent<HTMLHeadingElement>) {
+    if (!e.metaKey && !e.ctrlKey) return;
+    e.preventDefault();
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion) return;
+
+    setReplayKey((k) => k + 1);
+    setPhase("animating");
+    scheduleCompletionFallback();
+  }
+
+  const lastUpdatedLabel =
+    phase === "pending" ? "—" : formatLastUpdated(serverInfo.lastUpdatedAt);
+  const lastUpdatedTitle =
+    serverInfo.lastUpdatedAt !== null && phase !== "pending"
+      ? new Date(serverInfo.lastUpdatedAt).toLocaleString()
+      : undefined;
+
   return (
-    <main className={styles.page} style={{ "--letters": wordmark.length } as CSSProperties}>
-      <h1 className={styles.title} aria-label={wordmark}>
+    <main
+      key={replayKey}
+      className={styles.page}
+      data-state={phase}
+      style={{ "--letters": wordmark.length } as CSSProperties}
+    >
+      <h1
+        className={styles.title}
+        aria-label={wordmark}
+        onClick={handleLogoClick}
+      >
         <InkStudy />
-        <MousePointer2 aria-hidden="true" className={styles.pointer} size={21} fill="var(--ink)" stroke="var(--linen)" strokeWidth={1.4} />
+        <MousePointer2
+          aria-hidden="true"
+          className={styles.pointer}
+          size={21}
+          fill="var(--ink)"
+          stroke="var(--linen)"
+          strokeWidth={1.4}
+        />
         {Array.from(wordmark, (letter, index) => (
           <span
             key={index}
@@ -44,9 +175,46 @@ export function LandingClient() {
           </span>
         ))}
       </h1>
-      <Link href="/ideas" className={styles.open}>
+
+      <Link
+        href="/ideas"
+        className={styles.open}
+        onClick={markLandingSeen}
+      >
         Open workspace <ArrowUpRight size={17} aria-hidden="true" />
       </Link>
+
+      <footer
+        className={styles.info}
+        aria-label="Server and database information"
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget) {
+            completeAnimation();
+          }
+        }}
+      >
+        <span>
+          Server{" "}
+          <span className={styles.infoValue}>
+            v{serverInfo.version} ({serverInfo.buildHash})
+          </span>
+        </span>
+        <span className={styles.dot} aria-hidden="true">
+          ·
+        </span>
+        <span title={lastUpdatedTitle}>
+          Updated <span className={styles.infoValue}>{lastUpdatedLabel}</span>
+        </span>
+        <span className={styles.dot} aria-hidden="true">
+          ·
+        </span>
+        <span>
+          Database{" "}
+          <span className={styles.infoValue}>
+            {formatBytesClient(serverInfo.dbSizeBytes)}
+          </span>
+        </span>
+      </footer>
     </main>
   );
 }
