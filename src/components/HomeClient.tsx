@@ -81,12 +81,17 @@ export function HomeClient({
     new: ideas.filter((i) => i.isNew).length,
   };
 
-  const filtered = ideas.filter((idea) => {
-    if (filter === "pinned") return idea.isPinned;
-    if (filter === "exploring") return !idea.isNew;
-    if (filter === "new") return idea.isNew;
-    return true;
-  });
+  const filtered = ideas
+    .filter((idea) => {
+      if (filter === "pinned") return idea.isPinned;
+      if (filter === "exploring") return !idea.isNew;
+      if (filter === "new") return idea.isNew;
+      return true;
+    })
+    .sort(
+      (a, b) =>
+        Number(b.isPinned) - Number(a.isPinned) || b.updatedAt - a.updatedAt
+    );
 
   async function togglePin(ideaId: string) {
     const res = await fetch(`/api/ideas/${ideaId}/pin`, { method: "POST" });

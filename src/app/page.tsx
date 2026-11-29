@@ -83,5 +83,10 @@ export default async function HomePage() {
     };
   });
 
+  ideas.sort(
+    (a, b) =>
+      Number(b.isPinned) - Number(a.isPinned) || b.updatedAt - a.updatedAt
+  );
+
   return <HomeClient user={user} initialIdeas={ideas} />;
 }

@@ -89,6 +89,11 @@ export async function GET(req: Request) {
       };
     });
 
+    items.sort(
+      (a, b) =>
+        Number(b.isPinned) - Number(a.isPinned) || b.updatedAt - a.updatedAt
+    );
+
     return NextResponse.json({ ideas: items });
   } catch (err) {
     return handleApiError(err);
