@@ -9,7 +9,7 @@ Canvas gives a group of friends the tools to create, explore, and read startup i
 The primary workflow is **Ideas**, organized around three modes:
 
 1. **Create** — Capture an idea simply with minimal friction.
-2. **Explore** — Deepen and track research across structured pillars, shared knowledge topics, founder criteria, and saved chats.
+2. **Explore** — Deepen and track research across structured pillars, shared knowledge topics, and founder criteria.
 3. **Read** — View an idea's full research as a single consolidated brief with clear visibility into how thoroughly it has been explored.
 
 ## Idea model
@@ -29,15 +29,14 @@ Exploring an idea attaches these elements:
 1. **Idea Details** — Core defining details attached to the idea itself (key product decisions, who we sell to, diagrams, etc.), separate from the research pillars.
 2. **Research Tree & Progress** — A hierarchical exploration tree rooted at the 6 fixed Level 1 pillars, with infinite-depth Level 2+ sub-topics and per-idea completion tracking.
 3. **Shared Research Topics (Wiki)** — Reusable `ResearchTopic` subtrees linked from the shared workspace knowledge graph.
-4. **CriteriaScore** — Pass/fail results for each item in **Criteria**, the shared global list of what the group learns about itself as founders.
-5. **Saved-chat link** — Links to saved conversations (between group members in a forum-like format, or between one member and an AI model).
+4. **CriteriaScore** — `Pass`, `Fail`, or `Unsure` results for each item in **Criteria**, the shared global list of what the group learns about itself as founders.
 
 ### Forked idea (revisions & spinoffs)
 
 An existing idea can be forked to explore a revision, pivot, or spinoff:
 
 - **Required change:** Forking requires updating the **single-sentence description** so the new idea clearly states how it differs or improves upon the original.
-- **Copied state:** The fork copies the original idea's **Idea Details**, Level 1 pillar notes, local sub-topics, `CriteriaScore`s, and `Saved-chat link`s, along with its `IdeaPlacement`s and `IdeaTopicStatus`es (preserving links to shared `ResearchTopic`s rather than duplicating shared wiki content).
+- **Copied state:** The fork copies the original idea's **Idea Details**, Level 1 pillar notes, local sub-topics, and `CriteriaScore`s, along with its `IdeaPlacement`s and `IdeaTopicStatus`es (preserving links to shared `ResearchTopic`s rather than duplicating shared wiki content).
 - **Lineage reference:** The fork stores a reference to its parent idea (`forkedFromIdeaId`) so revised ideas can be traced back to earlier explored ideas.
 
 ## Research tree & progress tracking
@@ -96,12 +95,7 @@ The wiki is a shared, graph-based knowledge pool across all ideas, modeled with 
 ### Criteria
 
 - One shared, global list representing what the group learns about itself as founders.
-- Each explored idea receives a pass/fail result for each criterion, represented by its `CriteriaScore`.
-
-### Saved chats
-
-- Saved chats are linked from explored ideas.
-- Supported conversation types: group-member conversations and one-member-to-AI conversations.
+- Each explored idea receives a `Pass`, `Fail`, or `Unsure` result for each criterion, represented by its `CriteriaScore`.
 
 ## Workflows
 
@@ -122,7 +116,6 @@ Create idea (single-sentence description)
               ├── Idea Details Editor (at Idea root: defining decisions, who we sell to, diagrams)
               ├── Node Editor (breadcrumbs, guiding prompts, manual status, shared-topic banner)
               ├── CriteriaScore against shared Criteria
-              ├── Link to saved chats
               └── Fork idea (updated single-sentence description + copied state + lineage link)
 ```
 
@@ -150,12 +143,12 @@ Create idea (single-sentence description)
 - Shared research uses `ResearchTopic` subtrees (`IdeaPlacement`) with per-idea status tracking (`IdeaTopicStatus`).
 - Ideas can be forked into revisions/spinoffs by requiring a new single-sentence description, copying the original's details/placements/statuses, and storing a `forkedFromIdeaId` lineage reference.
 
+- Criteria scoring supports `Pass`, `Fail`, and `Unsure` states per criterion on each explored idea.
+
 ### Open
 
-- AI research workflow for assisting with or populating research nodes and sub-topics.
 - How ideas are organized, searched, or filtered.
 - Whether an explored idea can return to its simple un-explored state.
-- Criteria wording, editing, and pass/fail interaction.
-- Saved-chat creation, storage, and linking details.
+- Criteria wording and editing.
 - Collaboration roles, permissions, and conflict handling on shared topic edits.
 - Visual style, layout, and interaction patterns.

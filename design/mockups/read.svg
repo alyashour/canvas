@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">
+  <!-- Warm Linen Editorial Surface (Zero Top Bar) -->
+  <rect width="1120" height="680" fill="#F6F5F0" rx="14"/>
+
+  <!-- Plain Sticky Outline -->
+  <text x="48" y="68" font-size="12" font-weight="600" fill="#1F6E58">Idea Details</text>
+  <text x="48" y="98" font-size="12" fill="#5E6B62">1. Problem &amp; User Need</text>
+  <text x="48" y="128" font-size="12" fill="#5E6B62">2. Market &amp; Timing</text>
+  <text x="64" y="154" font-size="11" fill="#829086">Top-Down Sizing</text>
+  <text x="64" y="178" font-size="11" fill="#829086">Bottom-Up TAM</text>
+  <text x="48" y="208" font-size="12" fill="#5E6B62">3. Competitors</text>
+  <text x="48" y="238" font-size="12" fill="#5E6B62">4. Existing Technology</text>
+  <text x="48" y="268" font-size="12" fill="#5E6B62">Founder Criteria</text>
+
+  <!-- Centered Reading Column (Starts immediately near top) -->
+  <text x="310" y="76" font-family="Georgia, 'Times New Roman', serif" font-size="26" fill="#1B241E">Tool that turns raw user interviews into</text>
+  <text x="310" y="108" font-family="Georgia, 'Times New Roman', serif" font-size="26" fill="#1B241E">prioritized product specs.</text>
+  <text x="310" y="138" font-size="13" font-style="italic" fill="#829086">Forked from PM workflow automation tool  ·  58% complete</text>
+
+  <line x1="310" y1="164" x2="960" y2="164" stroke="#1B241E" stroke-width="0.8"/>
+
+  <!-- Section 1: Idea Details -->
+  <text x="310" y="210" font-family="Georgia, 'Times New Roman', serif" font-size="18" fill="#1B241E">Idea Details</text>
+  <text x="310" y="242" font-size="14" fill="#3B453E">Target buyer: VP of Product or Head of Research at B2B SaaS (50–500 seats).</text>
+  <text x="310" y="268" font-size="14" fill="#3B453E">Key decision: Focus on quote-to-spec traceability rather than generic notes.</text>
+
+  <!-- Section 2: Research Tree -->
+  <text x="310" y="332" font-family="Georgia, 'Times New Roman', serif" font-size="18" fill="#1B241E">1. Problem &amp; User Need</text>
+  <text x="530" y="332" font-size="12" font-weight="500" fill="#1F6E58">Done</text>
+  <text x="310" y="364" font-size="14" fill="#3B453E">Product teams lose 6+ hours per week manually tagging transcripts and</text>
+  <text x="310" y="388" font-size="14" fill="#3B453E">copying customer quotes into specs.</text>
+
+  <text x="310" y="452" font-family="Georgia, 'Times New Roman', serif" font-size="18" fill="#1B241E">2. Market &amp; Timing</text>
+  <text x="494" y="452" font-size="12" fill="#B7791F">In Progress · 50%</text>
+
+  <text x="310" y="490" font-size="14" font-weight="600" fill="#1B241E">Top-Down Sizing</text>
+  <text x="310" y="516" font-size="14" fill="#3B453E">Global product management and research software spend exceeds $4.2B annually.</text>
+
+  <!-- Larger Floating Bottom-Left Corner Pill (Canvas + Edit + Hide unfinished + Profile) -->
+  <rect x="44" y="600" width="532" height="54" rx="27" fill="#FFFFFF" stroke="#1B241E" stroke-width="1.3"/>
+  <text x="76" y="634" font-family="Georgia, 'Times New Roman', serif" font-size="21" font-weight="700" fill="#1B241E">Canvas</text>
+  <line x1="172" y1="614" x2="172" y2="640" stroke="#DFE2DC"/>
+  <text x="198" y="632" font-size="14" font-weight="600" fill="#1F6E58">Edit</text>
+  <text x="248" y="632" font-size="14" fill="#5E6B62">Hide unfinished</text>
+  <line x1="378" y1="614" x2="378" y2="640" stroke="#DFE2DC"/>
+  <circle cx="410" cy="627" r="12" fill="#1B241E"/>
+  <text x="410" y="631" text-anchor="middle" font-size="11" font-weight="600" fill="#F6F5F0">A</text>
+  <text x="466" y="632" text-anchor="middle" font-size="13" font-weight="500" fill="#1B241E">Alya ▾</text>
+
+  <!-- Quiet Version Footer -->
+  <text x="1084" y="662" text-anchor="end" font-size="11" fill="#829086">v0.1.0</text>
+</svg>

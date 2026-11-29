@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 420" width="1120" height="420" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">
+  <rect width="1120" height="420" fill="#EFEFE9" rx="14"/>
+
+  <!-- Dialog: Fork Idea (with defined ink border) -->
+  <rect x="290" y="42" width="540" height="336" rx="14" fill="#F6F5F0" stroke="#1B241E" stroke-width="1.2"/>
+  <text x="328" y="88" font-family="Georgia, 'Times New Roman', serif" font-size="20" fill="#1B241E">Fork Idea</text>
+  <text x="788" y="88" font-size="16" fill="#5E6B62">✕</text>
+  <line x1="328" y1="104" x2="792" y2="104" stroke="#DFE2DC"/>
+
+  <text x="328" y="132" font-size="12" fill="#829086">Forking from</text>
+  <text x="328" y="154" font-size="14" fill="#5E6B62">"Tool that turns raw user interviews into prioritized product specs."</text>
+
+  <text x="328" y="198" font-size="12" font-weight="500" fill="#1B241E">New single-sentence description (required)</text>
+  <rect x="328" y="210" width="464" height="56" rx="8" fill="#FFFFFF" stroke="#1B241E" stroke-width="1.2"/>
+  <text x="344" y="236" font-size="14" fill="#1B241E">Tool that turns enterprise sales calls into</text>
+  <text x="344" y="256" font-size="14" fill="#1B241E">prioritized product specs.</text>
+
+  <text x="328" y="298" font-size="12" fill="#829086">Copies Idea Details, pillar notes, sub-topics, and criteria scores.</text>
+
+  <text x="642" y="346" font-size="13" font-weight="500" fill="#5E6B62">Cancel</text>
+  <rect x="702" y="324" width="90" height="34" rx="17" fill="#1F6E58" stroke="#1B241E" stroke-width="1"/>
+  <text x="747" y="345" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">Fork</text>
+</svg>
