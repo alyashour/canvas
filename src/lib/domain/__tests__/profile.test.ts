@@ -28,6 +28,7 @@ describe("profile domain", () => {
       name: "Alya   Chen",
       avatarInitials: "AC",
       avatarColor: "#1F6E58",
+      createdAt: now,
     });
 
     const row = sqlite
@@ -52,5 +53,50 @@ describe("profile domain", () => {
     expect(() => updateUserProfile(sqlite, "u1", "   ")).toThrow(
       "Name is required"
     );
+  });
+
+  it("updates avatar initials and avatar color while preserving created_at", () => {
+    const sqlite = createSqliteInstance(":memory:");
+    const createdAt = 1700000000000;
+    sqlite
+      .prepare(
+        `INSERT INTO users (id, email, name, avatar_initials, avatar_color, is_active, created_at)
+         VALUES ('u1', 'user@example.com', 'Jane Doe', 'JD', '#1F6E58', 1, ?)`
+      )
+      .run(createdAt);
+
+    const updated = updateUserProfile(sqlite, "u1", {
+      name: "Jane Smith",
+      avatarInitials: "js",
+      avatarColor: "#3b5b78",
+    });
+
+    expect(updated).toEqual({
+      id: "u1",
+      email: "user@example.com",
+      name: "Jane Smith",
+      avatarInitials: "JS",
+      avatarColor: "#3B5B78",
+      createdAt,
+    });
+  });
+
+  it("rejects invalid avatar initials or hex colors", () => {
+    const sqlite = createSqliteInstance(":memory:");
+    const now = Date.now();
+    sqlite
+      .prepare(
+        `INSERT INTO users (id, email, name, avatar_initials, avatar_color, is_active, created_at)
+         VALUES ('u1', 'user@example.com', 'Jane Doe', 'JD', '#1F6E58', 1, ?)`
+      )
+      .run(now);
+
+    expect(() =>
+      updateUserProfile(sqlite, "u1", { avatarInitials: "ABC" })
+    ).toThrow("Avatar initials must be 1 or 2 characters");
+
+    expect(() =>
+      updateUserProfile(sqlite, "u1", { avatarColor: "red" })
+    ).toThrow("Avatar color must be a valid hex color");
   });
 });

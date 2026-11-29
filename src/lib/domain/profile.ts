@@ -13,52 +13,88 @@ export function computeAvatarInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+export interface UpdateUserProfileInput {
+  name?: string;
+  avatarInitials?: string;
+  avatarColor?: string;
+}
+
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+
 /**
- * Updates a user's display name and derived avatar initials, leaving email unchanged.
+ * Updates a user's display name, avatar initials, and/or avatar color,
+ * leaving email and created_at unchanged.
  */
 export function updateUserProfile(
   sqlite: Database.Database,
   userId: string,
-  rawName: string
+  input: string | UpdateUserProfileInput
 ): AuthenticatedUser {
-  const name = rawName.trim();
+  const existing = sqlite
+    .prepare(
+      `SELECT id, email, name, avatar_initials, avatar_color, created_at
+       FROM users
+       WHERE id = ? AND is_active = 1
+       LIMIT 1`
+    )
+    .get(userId) as
+    | {
+        id: string;
+        email: string;
+        name: string;
+        avatar_initials: string;
+        avatar_color: string;
+        created_at: number;
+      }
+    | undefined;
+
+  if (!existing) {
+    throw new Error("User not found or inactive");
+  }
+
+  const opts: UpdateUserProfileInput =
+    typeof input === "string" ? { name: input } : input;
+
+  const name =
+    opts.name !== undefined ? opts.name.trim() : existing.name;
   if (!name) {
     throw new Error("Name is required");
   }
 
-  const avatarInitials = computeAvatarInitials(name);
-  const result = sqlite
-    .prepare(
-      `UPDATE users
-       SET name = ?, avatar_initials = ?
-       WHERE id = ? AND is_active = 1`
-    )
-    .run(name, avatarInitials, userId);
-
-  if (result.changes === 0) {
-    throw new Error("User not found or inactive");
+  let avatarInitials = existing.avatar_initials;
+  if (opts.avatarInitials !== undefined) {
+    const cleaned = opts.avatarInitials.trim().replace(/\s+/g, "").toUpperCase();
+    if (cleaned.length < 1 || cleaned.length > 2) {
+      throw new Error("Avatar initials must be 1 or 2 characters");
+    }
+    avatarInitials = cleaned;
+  } else if (typeof input === "string") {
+    avatarInitials = computeAvatarInitials(name);
   }
 
-  const row = sqlite
+  let avatarColor = existing.avatar_color;
+  if (opts.avatarColor !== undefined) {
+    const cleanedColor = opts.avatarColor.trim().toUpperCase();
+    if (!HEX_COLOR_RE.test(cleanedColor)) {
+      throw new Error("Avatar color must be a valid hex color");
+    }
+    avatarColor = cleanedColor;
+  }
+
+  sqlite
     .prepare(
-      `SELECT id, email, name, avatar_initials, avatar_color
-       FROM users
-       WHERE id = ?
-       LIMIT 1`
+      `UPDATE users
+       SET name = ?, avatar_initials = ?, avatar_color = ?
+       WHERE id = ? AND is_active = 1`
     )
-    .get(userId) as {
-    id: string;
-    email: string;
-    name: string;
-    avatar_initials: string;
-    avatar_color: string;
-  };
+    .run(name, avatarInitials, avatarColor, userId);
 
   return {
-    id: row.id,
-    email: row.email,
-    name: row.name,
-    avatarInitials: row.avatar_initials,
-    avatarColor: row.avatar_color,
+    id: existing.id,
+    email: existing.email,
+    name,
+    avatarInitials,
+    avatarColor,
+    createdAt: existing.created_at,
   };
 }

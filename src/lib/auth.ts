@@ -9,6 +9,7 @@ export interface AuthenticatedUser {
   name: string;
   avatarInitials: string;
   avatarColor: string;
+  createdAt: number;
 }
 
 export class AuthError extends Error {
@@ -66,7 +67,7 @@ export function resolveActiveUser(
 ): AuthenticatedUser {
   const row = sqlite
     .prepare(
-      `SELECT id, email, name, avatar_initials, avatar_color, is_active
+      `SELECT id, email, name, avatar_initials, avatar_color, is_active, created_at
        FROM users
        WHERE LOWER(email) = LOWER(?)
        LIMIT 1`
@@ -79,6 +80,7 @@ export function resolveActiveUser(
         avatar_initials: string;
         avatar_color: string;
         is_active: number;
+        created_at: number;
       }
     | undefined;
 
@@ -92,6 +94,7 @@ export function resolveActiveUser(
     name: row.name,
     avatarInitials: row.avatar_initials,
     avatarColor: row.avatar_color,
+    createdAt: row.created_at,
   };
 }
 
