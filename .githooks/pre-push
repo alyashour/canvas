@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Git pre-push hook: blocks pushing a v* tag if it does not match package.json version.
+# Note: stdin lines are "<local ref> <local object name> <remote ref> <remote object name>"
+while read -r local_ref local_oid remote_ref remote_oid; do
+  if [[ "$remote_ref" == refs/tags/v* ]]; then
+    # Skip tag deletions (zero OID)
+    if [[ "$local_oid" == "0000000000000000000000000000000000000000" ]]; then
+      continue
+    fi
+
+    tag_name="${remote_ref#refs/tags/}"
+    tag_version="${tag_name#v}"
+    pkg_version="$(node -p "require('./package.json').version")"
+
+    if [[ "$tag_version" != "$pkg_version" ]]; then
+      echo "Error: tag '${tag_name}' does not match package.json version '${pkg_version}'." >&2
+      echo "Update package.json (e.g. 'npm version ${tag_version} --no-git-tag-version') before tagging and pushing." >&2
+      exit 1
+    fi
+  fi
+done

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import pkg from "../../package.json";
 import { ProfileMenu } from "./ProfileMenu";
 
 export interface NavUser {
@@ -62,7 +63,7 @@ export function BottomNav({
 
       {/* Quiet Version Tag */}
       <div className="pointer-events-none fixed right-6 bottom-1.5 z-30 font-mono-quiet text-[11px] leading-none text-[var(--muted)]">
-        v0.1.0
+        v{pkg.version}
       </div>
     </>
   );

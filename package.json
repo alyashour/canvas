@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
+    "prepare": "git config core.hooksPath .githooks || true",
     "db:seed": "node --experimental-strip-types src/db/seed.ts"
   },
   "dependencies": {
