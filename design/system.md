@@ -36,7 +36,7 @@ Exploring an idea attaches these elements:
 An existing idea can be forked to explore a revision, pivot, or spinoff:
 
 - **Required change:** Forking requires updating the **single-sentence description** so the new idea clearly states how it differs or improves upon the original.
-- **Copied state:** The fork copies the original idea's **Idea Details**, Level 1 pillar notes, local sub-topics, and `CriteriaScore`s, along with its `IdeaPlacement`s and `IdeaTopicStatus`es (preserving links to shared `ResearchTopic`s rather than duplicating shared wiki content).
+- **Copied state:** The fork copies the original idea's **Idea Details**, Level 1 pillar notes, and `CriteriaScore`s, along with its `IdeaPlacement`s and `IdeaTopicStatus`es (linking the same shared `ResearchTopic`s).
 - **Lineage reference:** The fork stores a reference to its parent idea (`forkedFromIdeaId`) so revised ideas can be traced back to earlier explored ideas.
 
 ## Research tree & progress tracking
@@ -57,7 +57,7 @@ An existing idea can be forked to explore a revision, pivot, or spinoff:
 ### Level 2+ sub-topics (infinite nesting)
 
 - Users can add custom sub-topics under any Level 1 pillar or any deeper Level 2+ node, with no depth limit.
-- Sub-topics can be created locally or linked from existing shared research topics.
+- Every Level 2+ sub-topic is a shared `ResearchTopic` in the wiki—either newly created or linked from an existing topic.
 
 ### Manual status & recursive progress rollup
 
@@ -87,7 +87,7 @@ The wiki is a shared, graph-based knowledge pool across all ideas, modeled with 
    - Attaches a `ResearchTopic` root at a Level 2+ position under an idea's Level 1 pillar (or under another node).
    - Linking a topic automatically links its entire `childTopicIds` subtree underneath it.
    - Removing a linked topic from an idea deletes only the `IdeaPlacement`, leaving the canonical `ResearchTopic` intact for other ideas.
-   - Users can **fork to a local copy** if an idea needs to diverge from shared content.
+   - See [data-domain.md](data-domain.md) for the full SQLite schema and entity relationships.
 3. **`IdeaTopicStatus` (Per-Idea Progress Overlay)**
    - Keyed by `(ideaId, topicId) -> status` (`Not Started` | `In Progress` | `Done` | `Skipped`).
    - Any newly linked topic—or any new child added to an already-linked shared topic—defaults to `Not Started` for each idea until evaluated in that idea's context.
@@ -122,7 +122,7 @@ Create idea (single-sentence description)
 ### Explore mode UX
 
 - **Tree sidebar:** Collapsible hierarchy with the Idea root (for editing **Idea Details**), per-node status indicators, and inline `+ Add sub-topic` (*Create new* or *Link existing shared topic*).
-- **Node workspace:** Breadcrumb navigation for deep paths, guiding prompts on Level 1 pillars, manual status selector, and a banner when editing a shared `ResearchTopic` (*"Shared topic — edits sync to N ideas"* with a *Fork* option).
+- **Node workspace:** Breadcrumb navigation for deep paths, guiding prompts on Level 1 pillars, manual status selector, and a banner when editing a shared `ResearchTopic` (*"Shared topic — edits sync to N ideas"*).
 
 ### Consolidated Read View UX
 
@@ -140,10 +140,10 @@ Create idea (single-sentence description)
 - New ideas start with a single-sentence description; exploration initializes 6 empty Level 1 pillars with guiding prompts and provides an **Idea Details** section (defining decisions, target buyer, diagrams, etc.) that appears first in the Consolidated Read View.
 - Level 1 pillars are fixed in the UI and defined in a single `RESEARCH_PILLARS` configuration.
 - Level 2+ sub-topics support infinite nesting, manual completion (`Not Started`, `In Progress`, `Done`, `Skipped`), and pillar-weighted recursive progress rollup.
-- Shared research uses `ResearchTopic` subtrees (`IdeaPlacement`) with per-idea status tracking (`IdeaTopicStatus`).
+- Shared research uses `ResearchTopic` subtrees (`IdeaPlacement`) with per-idea status tracking (`IdeaTopicStatus`); every Level 2+ node lives in the shared wiki (no local-only node copies).
 - Ideas can be forked into revisions/spinoffs by requiring a new single-sentence description, copying the original's details/placements/statuses, and storing a `forkedFromIdeaId` lineage reference.
-
 - Criteria scoring supports `Pass`, `Fail`, and `Unsure` states per criterion on each explored idea.
+- Storage & collaboration: local-first **SQLite** with last-write-wins + autosave (`⌘S` flush) and per-user idea pins (see [data-domain.md](data-domain.md)).
 
 ### Open
 
