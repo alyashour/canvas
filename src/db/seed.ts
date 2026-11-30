@@ -1,8 +1,19 @@
+import type Database from "better-sqlite3";
 import { getSqlite } from "./client";
 import { hashPasswordSync } from "@/lib/password";
 
-export function seedDatabase() {
-  const sqlite = getSqlite();
+/**
+ * Seeds the database with development users and a default dev password.
+ * No-ops outside of development (`NODE_ENV !== "development"`).
+ */
+export function seedDatabase(
+  sqlite: Database.Database = getSqlite(),
+  nodeEnv: string | undefined = process.env.NODE_ENV
+) {
+  if (nodeEnv !== "development") {
+    return;
+  }
+
   const now = Date.now();
 
   const users = [
@@ -38,25 +49,23 @@ export function seedDatabase() {
     insertUser.run(u.id, u.email, u.name, u.avatarInitials, u.avatarColor, now);
   }
 
-  if (process.env.NODE_ENV === "development") {
-    const devEmail = (process.env.DEV_USER_EMAIL || "alya@example.com").trim();
-    const existing = sqlite
-      .prepare(
-        `SELECT id, password_hash FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1`
-      )
-      .get(devEmail) as
-      | { id: string; password_hash: string | null }
-      | undefined;
+  const devEmail = (process.env.DEV_USER_EMAIL || "alya@example.com").trim();
+  const existing = sqlite
+    .prepare(
+      `SELECT id, password_hash FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1`
+    )
+    .get(devEmail) as
+    | { id: string; password_hash: string | null }
+    | undefined;
 
-    if (existing && !existing.password_hash) {
-      sqlite
-        .prepare(`UPDATE users SET password_hash = ? WHERE id = ?`)
-        .run(hashPasswordSync("password"), existing.id);
-    }
+  if (existing && !existing.password_hash) {
+    sqlite
+      .prepare(`UPDATE users SET password_hash = ? WHERE id = ?`)
+      .run(hashPasswordSync("password"), existing.id);
   }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  seedDatabase();
+  seedDatabase(getSqlite(), process.env.NODE_ENV || "development");
   console.log("Seeded Canvas database.");
 }
